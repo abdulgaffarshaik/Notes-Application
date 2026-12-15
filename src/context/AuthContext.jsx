@@ -1,0 +1,156 @@
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { getSavedTheme, saveTheme } from '../utils/storage';
+import { apiRequest } from '../utils/api';
+const AuthContext = createContext(null);
+function saveToken(token, rememberMe = true) {
+  if (rememberMe) {
+    localStorage.setItem('notespace_token', token);
+    sessionStorage.removeItem('notespace_token');
+  } else {
+    sessionStorage.setItem('notespace_token', token);
+    localStorage.removeItem('notespace_token');
+  }
+}
+function clearToken() {
+  localStorage.removeItem('notespace_token');
+  sessionStorage.removeItem('notespace_token');
+}
+function normalizeUser(u) {
+  if (!u) return null;
+  return {
+    id: u.id,
+    fullName: u.fullName || u.name || 'User',
+    email: u.email,
+    avatar: u.avatar || '',
+    createdAt: u.createdAt || u.created_at || new Date().toISOString(),
+  };
+}
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [theme, setTheme] = useState(() => getSavedTheme());
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    saveTheme(theme);
+  }, [theme]);
+  useEffect(() => {
+    let active = true;
+    async function initAuth() {
+      const token =
+        localStorage.getItem('notespace_token') ||
+        sessionStorage.getItem('notespace_token');
+      if (!token) {
+        if (active) setLoading(false);
+        return;
+      }
+      try {
+        const data = await apiRequest('/auth/me');
+        if (active) setUser(normalizeUser(data.user || data));
+      } catch {
+        clearToken();
+        if (active) setUser(null);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    initAuth();
+    return () => {
+      active = false;
+    };
+  }, []);
+  const signUp = async ({ fullName, email, password }) => {
+    const data = await apiRequest('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: fullName.trim(),
+        fullName: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+      }),
+    });
+    saveToken(data.token, true);
+    const sessionUser = normalizeUser(data.user);
+    setUser(sessionUser);
+    return sessionUser;
+  };
+  const signIn = async ({ email, password, rememberMe = true }) => {
+    const data = await apiRequest('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        password,
+      }),
+    });
+    saveToken(data.token, rememberMe);
+    const sessionUser = normalizeUser(data.user);
+    setUser(sessionUser);
+    return sessionUser;
+  };
+  const resetPasswordDemo = async ({ email, newPassword }) => {
+    await apiRequest('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ email: email.trim().toLowerCase(), newPassword }),
+    });
+  };
+  const updateProfile = async ({ fullName, email, avatar }) => {
+    if (!user) return;
+    const data = await apiRequest('/auth/profile', {
+      method: 'PUT',
+      body: JSON.stringify({
+        name: fullName.trim(),
+        fullName: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        avatar,
+      }),
+    });
+    setUser(normalizeUser(data.user || { ...user, fullName, email, avatar }));
+  };
+  const changePassword = async ({ currentPassword, newPassword }) => {
+    await apiRequest('/auth/change-password', {
+      method: 'PUT',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+  };
+  const verifyAccountPassword = async (password) => {
+    try {
+      const data = await apiRequest('/auth/verify-password', {
+        method: 'POST',
+        body: JSON.stringify({ password }),
+      });
+      return Boolean(data.valid);
+    } catch {
+      return false;
+    }
+  };
+  const logout = () => {
+    clearToken();
+    setUser(null);
+  };
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  };
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        theme,
+        loading,
+        signUp,
+        signIn,
+        resetPasswordDemo,
+        updateProfile,
+        changePassword,
+        verifyAccountPassword,
+        logout,
+        toggleTheme,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+  return ctx;
+}
