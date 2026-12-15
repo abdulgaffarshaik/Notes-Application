@@ -4,7 +4,7 @@ import cors from 'cors';
 import authRoutes from './routes/auth_routes.js';
 import noteRoutes from './routes/notes_routes.js';
 import todoRoutes from './routes/todos_routes.js';
-
+import trashRoutes from './routes/trash_routes.js';
 
 const app = express();
 
@@ -23,6 +23,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/notes', noteRoutes);
 
 app.use('/api/todos', todoRoutes);
+app.use('/api/trash', trashRoutes);
 
 app.get('/api/health', (req, res)=>{
     res.json({status: 'ok'});
