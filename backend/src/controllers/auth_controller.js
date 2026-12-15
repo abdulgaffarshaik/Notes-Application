@@ -69,34 +69,105 @@ export const login = async (req, res, next) => {
     }
 };
 
-export const getMe = async(req, res, next)=>{
-    try{
-        const userRes = await pool.query(
-            'select id, name, email, (note_lock_password is not null) as has_lock_password, default_note_style, hide_completed_todos, created_at from users where id = $1',[req.user.id]
-        );
-        const notesCountRes = await pool.query(
-            'select count(*)::int as count from notes where user_id = $1 and is_deleted = false', [req.user.id]
-        );
-        const todosCountRes = await pool.query(
-            'select count(*)::int as count from todos where user_id = $1 and is_deleted = false',[req.user.id]
-        );
-        res.json({
-            user: userRes.rows[0],
-            records: {
-                notesCount: notesCountRes.rows[0].count,
-                todosCount: todosCountRes.rows[0].count,
-            },
-        });
-    }
-    catch(err){
-        next(err);
-    }
+export const getMe = async (req, res, next) => {
+  try {
+    const userRes = await pool.query(
+      'select id, name, email, avatar, (note_lock_password is not null) as has_lock_password, default_note_style, hide_completed_todos, created_at from users where id = $1',
+      [req.user.id]
+    );
+    const notesCountRes = await pool.query(
+      'select count(*)::int as count from notes where user_id = $1 and is_deleted = false',
+      [req.user.id]
+    );
+    const todosCountRes = await pool.query(
+      'select count(*)::int as count from todos where user_id = $1 and is_deleted = false',
+      [req.user.id]
+    );
+    res.json({
+      user: userRes.rows[0],
+      records: {
+        notesCount: notesCountRes.rows[0].count,
+        todosCount: todosCountRes.rows[0].count,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
 };
+
+export const resetPassword = async (req, res, next) => {
+  try {
+    const { email, newPassword } = req.body;
+    if (!email || !newPassword) {
+      return res.status(400).json({ message: 'Email and new password are required' });
+    }
+    if (!Password_regex.test(newPassword)) {
+      return res.status(400).json({
+        message: 'Password must be at least 8 char with 1 upper case, 1 lowercase, 1 number and 1 special char',
+      });
+    }
+
+    const existing = await pool.query('SELECT id FROM users WHERE email = $1', [
+      email.trim().toLowerCase(),
+    ]);
+    if (existing.rows.length === 0) {
+      return res.status(404).json({ message: 'No registered account found for that email.' });
+    }
+
+    const hashed = await bcrypt.hash(newPassword, 10);
+    await pool.query('UPDATE users SET password = $1 WHERE id = $2', [
+      hashed,
+      existing.rows[0].id,
+    ]);
+
+    res.json({ message: 'Password updated successfully' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const updateProfile = async (req, res, next) => {
+  try {
+    const { name, fullName, email, avatar } = req.body;
+    const finalName = (fullName || name || '').trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    const duplicate = await pool.query(
+      'SELECT id FROM users WHERE email = $1 AND id != $2',
+      [cleanEmail, req.user.id]
+    );
+    if (duplicate.rows.length > 0) {
+      return res.status(400).json({ message: 'Another account is already using this email address.' });
+    }
+
+    const result = await pool.query(
+      `UPDATE users 
+       SET name = $1, email = $2, avatar = COALESCE($3, avatar)
+       WHERE id = $4
+       RETURNING id, name, email, avatar, created_at`,
+      [finalName, cleanEmail, avatar, req.user.id]
+    );
+
+    const u = result.rows[0];
+    res.json({
+      user: {
+        id: u.id,
+        fullName: u.name,
+        email: u.email,
+        avatar: u.avatar || '',
+        createdAt: u.created_at,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 
 export const updateSettings = async (req, res, next) => {
   try {
     const { default_note_style, hide_completed_todos } = req.body;
-    const current = await pool.query('SELECT * FROM users WHERE id = $1', [req.user.id]);
+    const current = await pool.query('select * from users where id = $1', [req.user.id]);
     const user = current.rows[0];
 
     const updated = await pool.query(
@@ -107,6 +178,52 @@ export const updateSettings = async (req, res, next) => {
     res.json({ user: updated.rows[0] });
   } 
   catch (err) {
+    next(err);
+  }
+};
+
+export const changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    const userRes = await pool.query('SELECT password FROM users WHERE id = $1', [
+      req.user.id,
+    ]);
+    if (userRes.rows.length === 0) {
+      return res.status(404).json({ message: 'Account not found' });
+    }
+
+    const valid = await bcrypt.compare(currentPassword, userRes.rows[0].password);
+    if (!valid) {
+      return res.status(400).json({ message: 'Current password is incorrect.' });
+    }
+    if (!Password_regex.test(newPassword)) {
+      return res.status(400).json({
+        message: 'Password must be at least 8 char with 1 upper case, 1 lowercase, 1 number and 1 special char',
+      });
+    }
+
+    const nextHash = await bcrypt.hash(newPassword, 10);
+    await pool.query('UPDATE users SET password = $1 WHERE id = $2', [nextHash, req.user.id]);
+
+    res.json({ message: 'Password changed successfully' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const verifyPassword = async (req, res, next) => {
+  try {
+    const { password } = req.body;
+    const userRes = await pool.query('SELECT password FROM users WHERE id = $1', [
+      req.user.id,
+    ]);
+    if (userRes.rows.length === 0) {
+      return res.status(404).json({ valid: false });
+    }
+
+    const valid = await bcrypt.compare(password, userRes.rows[0].password);
+    res.json({ valid });
+  } catch (err) {
     next(err);
   }
 };
