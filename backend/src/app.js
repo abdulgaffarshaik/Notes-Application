@@ -3,11 +3,7 @@ import cors from 'cors';
 
 import authRoutes from './routes/auth_routes.js';
 import noteRoutes from './routes/notes_routes.js';
-
-
-
-import authRoutes from './routes/auth_routes.js'
-
+import todoRoutes from './routes/todos_routes.js';
 
 
 const app = express();
@@ -26,8 +22,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/api/auth', authRoutes);
 app.use('/api/notes', noteRoutes);
 
-
-app.use('/api/auth',authRoutes);
+app.use('/api/todos', todoRoutes);
 
 app.get('/api/health', (req, res)=>{
     res.json({status: 'ok'});
