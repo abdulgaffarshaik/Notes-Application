@@ -40,10 +40,13 @@ CREATE TABLE IF NOT EXISTS todos (
     task_text TEXT NOT NULL,
     is_completed BOOLEAN DEFAULT FALSE,
     reminder_at TIMESTAMP WITH TIME ZONE DEFAULT NULL,
+    repeat_type VARCHAR(50) DEFAULT 'once',
     is_deleted BOOLEAN DEFAULT FALSE,
     deleted_at TIMESTAMP WITH TIME ZONE DEFAULT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE todos ADD COLUMN IF NOT EXISTS repeat_type VARCHAR(50) DEFAULT 'once';
 
 -- indexing for faster fetch
 CREATE INDEX IF NOT EXISTS idx_notes_user_id ON notes(user_id);
