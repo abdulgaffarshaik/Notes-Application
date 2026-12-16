@@ -9,6 +9,7 @@ const pool = new Pool({
     database: process.env.db_name,
     password: process.env.db_password,
     port: Number(process.env.db_port) || 5432,
+    ssl: process.env.db_host && process.env.db_host !== 'localhost' ? { rejectUnauthorized: false } : false,
 });
 
 export default pool;
