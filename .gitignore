@@ -1,6 +1,20 @@
+<<<<<<< HEAD
 # Dependencies
 node_modules/
 
 # Environment & Secrets
 .env
 
+=======
+﻿node_modules/
+dist/
+build/
+.next/
+.env
+.env.local
+.vscode/
+.DS_Store
+node_modules
+
+node_modules/
+>>>>>>> origin/frontend
