@@ -4,7 +4,7 @@ import pool from './config/db.js';
 
 dotenv.config();
 
-const port = process.env.port || 5000;
+const port = process.env.PORT || process.env.port || 5000;
 const startServer = async () => {
     try{
         await pool.query('select 1');
