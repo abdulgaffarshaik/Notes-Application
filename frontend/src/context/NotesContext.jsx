@@ -28,7 +28,10 @@ function mapBackendTodoToReminder(t) {
   if (t.reminder_at) {
     const dt = new Date(t.reminder_at);
     if (!Number.isNaN(dt.getTime())) {
-      date = dt.toISOString().split('T')[0];
+      const year = dt.getFullYear();
+      const month = String(dt.getMonth() + 1).padStart(2, '0');
+      const day = String(dt.getDate()).padStart(2, '0');
+      date = `${year}-${month}-${day}`;
       time = dt.toTimeString().slice(0, 5);
     }
   }
@@ -203,7 +206,7 @@ export function NotesProvider({ children }) {
     });
   };
   const addReminder = async ({ title, date, time, noteId = null }) => {
-    const reminder_at = date ? `${date}T${time || '09:00'}:00` : null;
+    const reminder_at = date ? new Date(`${date}T${time || '09:00'}:00`).toISOString() : null;
     const created = await apiRequest('/todos', {
       method: 'POST',
       body: JSON.stringify({
@@ -224,7 +227,7 @@ export function NotesProvider({ children }) {
       const current = reminders.find((r) => r.id === id);
       const d = updates.date ?? current?.date;
       const t = updates.time ?? current?.time ?? '09:00';
-      payload.reminder_at = d ? `${d}T${t}:00` : null;
+      payload.reminder_at = d ? new Date(`${d}T${t}:00`).toISOString() : null;
     }
     const updated = await apiRequest(`/todos/${id}`, {
       method: 'PUT',
