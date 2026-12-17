@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS notes (
     content TEXT DEFAULT '',
     color VARCHAR(30) DEFAULT '#FFFFFF',
     is_pinned BOOLEAN DEFAULT FALSE,
+    is_favorite BOOLEAN DEFAULT FALSE,
+    category VARCHAR(60) DEFAULT 'General',
     is_archived BOOLEAN DEFAULT FALSE,
     is_locked BOOLEAN DEFAULT FALSE,
     lock_password_hash TEXT DEFAULT NULL,
@@ -47,6 +49,9 @@ CREATE TABLE IF NOT EXISTS todos (
 );
 
 ALTER TABLE todos ADD COLUMN IF NOT EXISTS repeat_type VARCHAR(50) DEFAULT 'once';
+ALTER TABLE todos ALTER COLUMN reminder_at TYPE TIMESTAMP WITH TIME ZONE;
+ALTER TABLE notes ADD COLUMN IF NOT EXISTS is_favorite BOOLEAN DEFAULT FALSE;
+ALTER TABLE notes ADD COLUMN IF NOT EXISTS category VARCHAR(60) DEFAULT 'General';
 
 -- indexing for faster fetch
 CREATE INDEX IF NOT EXISTS idx_notes_user_id ON notes(user_id);

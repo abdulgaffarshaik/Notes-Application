@@ -2,7 +2,7 @@ import pool from '../config/db.js';
 
 export const getNotes = async(req, res, next) =>{
     try{
-        const {search = '', view = 'all', sort = 'newest'} = req.query;
+        const {search = '', view = 'all', sort = 'newest', category = ''} = req.query;
         const values = [req.user.id];
         let query = 'select * from notes where user_id = $1 and is_deleted = false';
 
@@ -12,11 +12,19 @@ export const getNotes = async(req, res, next) =>{
         else if(view === 'locked'){
             query = query + ' and is_locked = true';
         }
+        else if(view === 'favorites'){
+            query = query + ' and is_favorite = true and is_archived = false and is_locked = false';
+        }
         else if(view === 'reminders'){
             query = query + ' and reminder_at is not null and is_archived = false';
         }
         else{
             query = query + ' and is_archived = false and is_locked = false';
+        }
+
+        if (category && category !== 'All'){
+            values.push(category);
+            query = query + ` and category = $${values.length}`;
         }
 
         if (search){
@@ -47,10 +55,10 @@ export const getNotes = async(req, res, next) =>{
 
 export const createNote = async(req, res, next) =>{
     try{
-        const {title = 'Untitled', content = '', color = '#ffffff', is_pinned = false, is_archived = false, is_locked = false, reminder_at = null} = req.body;
+        const {title = 'Untitled', content = '', color = '#ffffff', is_pinned = false, is_favorite = false, category = 'General', is_archived = false, is_locked = false, reminder_at = null} = req.body;
         const result = await pool.query(
-            `insert into notes(user_id, title, content, color, is_pinned, is_archived, is_locked, reminder_at) values($1, $2, $3, $4, $5, $6, $7, $8) returning *`,
-            [req.user.id, title.trim() || 'Untitled', content, color, is_pinned, is_archived, is_locked, reminder_at || null,]
+            `insert into notes(user_id, title, content, color, is_pinned, is_favorite, category, is_archived, is_locked, reminder_at) values($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning *`,
+            [req.user.id, title.trim() || 'Untitled', content, color, is_pinned, is_favorite, category || 'General', is_archived, is_locked, reminder_at || null]
         );
         res.status(201).json(result.rows[0]);
     }
@@ -62,7 +70,7 @@ export const createNote = async(req, res, next) =>{
 export const updateNote = async (req, res, next) => {
     try{
         const {id} = req.params;
-        const {title, content, color, is_pinned, is_archived, is_locked, reminder_at} = req.body;
+        const {title, content, color, is_pinned, is_favorite, category, is_archived, is_locked, reminder_at} = req.body;
         
         const existing = await pool.query(
             'select * from notes where id = $1 and user_id = $2 and is_deleted = false',
@@ -76,8 +84,8 @@ export const updateNote = async (req, res, next) => {
 
         const current = existing.rows[0];
         const result = await pool.query(
-            `update notes set title = $1, content = $2, color = $3, is_pinned = $4, is_archived = $5, is_locked = $6, reminder_at = $7, updated_at = now() where id = $8 and user_id = $9 returning *`,
-            [title ?? current.title, content ?? current.content, color ?? current.color, is_pinned ?? current.is_pinned, is_archived ?? current.is_archived, is_locked ?? current.is_locked, reminder_at !== undefined ? reminder_at : current.reminder_at, id, req.user.id]
+            `update notes set title = $1, content = $2, color = $3, is_pinned = $4, is_favorite = $5, category = $6, is_archived = $7, is_locked = $8, reminder_at = $9, updated_at = now() where id = $10 and user_id = $11 returning *`,
+            [title ?? current.title, content ?? current.content, color ?? current.color, is_pinned ?? current.is_pinned, is_favorite ?? current.is_favorite, category ?? current.category, is_archived ?? current.is_archived, is_locked ?? current.is_locked, reminder_at !== undefined ? reminder_at : current.reminder_at, id, req.user.id]
         );
         res.json(result.rows[0]);
     }
