@@ -1,3 +1,11 @@
+<<<<<<< HEAD
+# Dependencies
+node_modules/
+
+# Environment & Secrets
+.env
+
+=======
 ﻿node_modules/
 dist/
 build/
@@ -9,3 +17,4 @@ build/
 node_modules
 
 node_modules/
+>>>>>>> origin/frontend
