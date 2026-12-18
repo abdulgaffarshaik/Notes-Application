@@ -152,7 +152,7 @@ export function NotesProvider({ children }) {
   const archiveNote = async (id) => {
     const updated = await apiRequest(`/notes/${id}`, {
       method: 'PUT',
-      body: JSON.stringify({ is_archived: true, is_pinned: false }),
+      body: JSON.stringify({ is_archived: true }),
     });
     const mapped = mapBackendNote(updated);
     setNotes((prev) => prev.map((n) => (n.id === id ? mapped : n)));

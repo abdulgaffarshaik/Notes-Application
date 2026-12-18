@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, Lock, ShieldAlert, X } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 export default function PasswordModal({
   isOpen,
   mode = 'verify', // 'create' | 'verify' | 'confirm-delete'
@@ -11,6 +12,8 @@ export default function PasswordModal({
   onConfirm,
   onClose,
 }) {
+  const { user } = useAuth();
+  const skipAccountPassword = mode === 'confirm-delete' && user?.hasPassword === false;
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
@@ -29,7 +32,7 @@ export default function PasswordModal({
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (!password.trim()) {
+    if (!skipAccountPassword && !password.trim()) {
       setError('Please enter a password.');
       return;
     }
@@ -76,33 +79,39 @@ export default function PasswordModal({
         </div>
         <form onSubmit={handleSubmit} className="modal-form">
           {error && <div className="form-alert form-alert--error">{error}</div>}
-          <div className="form-group">
-            <label htmlFor="modal-password-input">
-              {mode === 'create' ? 'Create Note Password' : 'Password'}
-            </label>
-            <div className="input-with-icon">
-              <input
-                id="modal-password-input"
-                type={showPwd ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={
-                  mode === 'create'
-                    ? 'Enter a password for this note'
-                    : 'Enter password to continue'
-                }
-                autoFocus
-              />
-              <button
-                type="button"
-                className="input-toggle-btn"
-                onClick={() => setShowPwd((v) => !v)}
-                aria-label={showPwd ? 'Hide password' : 'Show password'}
-              >
-                {showPwd ? <EyeOff size={17} /> : <Eye size={17} />}
-              </button>
+          {skipAccountPassword ? (
+            <p className="modal-helper">
+              Signed in with Google — click &quot;{confirmLabel}&quot; below to confirm.
+            </p>
+          ) : (
+            <div className="form-group">
+              <label htmlFor="modal-password-input">
+                {mode === 'create' ? 'Create Note Password' : 'Password'}
+              </label>
+              <div className="input-with-icon">
+                <input
+                  id="modal-password-input"
+                  type={showPwd ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={
+                    mode === 'create'
+                      ? 'Enter a password for this note'
+                      : 'Enter password to continue'
+                  }
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  className="input-toggle-btn"
+                  onClick={() => setShowPwd((v) => !v)}
+                  aria-label={showPwd ? 'Hide password' : 'Show password'}
+                >
+                  {showPwd ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
             </div>
-          </div>
+          )}
           {mode === 'create' && (
             <div className="form-group">
               <label htmlFor="modal-confirm-password-input">Confirm Password</label>

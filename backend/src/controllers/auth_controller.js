@@ -109,6 +109,7 @@ export const login = async (req, res, next) => {
         }
         const {password: _, note_lock_password, ...safeUser} = user;
         safeUser.has_lock_password = Boolean(note_lock_password);
+        safeUser.has_password = user.auth_provider !== 'google';
 
         res.json({user: safeUser, token: generateToken(user)});
     }
@@ -140,8 +141,8 @@ export const googleAuth = async (req, res, next) => {
             const randomSecret = crypto.randomBytes(32).toString('hex');
             const hashed = await bcrypt.hash(randomSecret, 10);
             const inserted = await pool.query(
-                `insert into users (name, email, password, avatar) values ($1, $2, $3, $4)
-                returning id, name, email, avatar, (note_lock_password is not null) as has_lock_password, default_note_style, hide_completed_todos, created_at`,
+                `insert into users (name, email, password, avatar, auth_provider) values ($1, $2, $3, $4, 'google')
+                returning id, name, email, avatar, auth_provider, (auth_provider != 'google') as has_password, (note_lock_password is not null) as has_lock_password, default_note_style, hide_completed_todos, created_at`,
                 [displayName, email, hashed, avatar]
             );
             user = inserted.rows[0];
@@ -152,6 +153,7 @@ export const googleAuth = async (req, res, next) => {
             }
             const { password: _, note_lock_password, ...safeUser } = user;
             safeUser.has_lock_password = Boolean(note_lock_password);
+            safeUser.has_password = user.auth_provider !== 'google';
             user = safeUser;
         }
 
@@ -167,7 +169,7 @@ export const googleAuth = async (req, res, next) => {
 export const getMe = async (req, res, next) => {
   try {
     const userRes = await pool.query(
-      'select id, name, email, avatar, (note_lock_password is not null) as has_lock_password, default_note_style, hide_completed_todos, created_at from users where id = $1',
+      "select id, name, email, avatar, auth_provider, (auth_provider is null or auth_provider != 'google') as has_password, (note_lock_password is not null) as has_lock_password, default_note_style, hide_completed_todos, created_at from users where id = $1",
       [req.user.id]
     );
     const notesCountRes = await pool.query(
@@ -280,16 +282,19 @@ export const updateSettings = async (req, res, next) => {
 export const changePassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
-    const userRes = await pool.query('SELECT password FROM users WHERE id = $1', [
+    const userRes = await pool.query('SELECT password, auth_provider FROM users WHERE id = $1', [
       req.user.id,
     ]);
     if (userRes.rows.length === 0) {
       return res.status(404).json({ message: 'Account not found' });
     }
 
-    const valid = await bcrypt.compare(currentPassword, userRes.rows[0].password);
-    if (!valid) {
-      return res.status(400).json({ message: 'Current password is incorrect.' });
+    const isGoogleWithoutPassword = userRes.rows[0].auth_provider === 'google';
+    if (!isGoogleWithoutPassword) {
+      const valid = await bcrypt.compare(currentPassword || '', userRes.rows[0].password);
+      if (!valid) {
+        return res.status(400).json({ message: 'Current password is incorrect.' });
+      }
     }
     if (!Password_regex.test(newPassword)) {
       return res.status(400).json({
@@ -298,9 +303,12 @@ export const changePassword = async (req, res, next) => {
     }
 
     const nextHash = await bcrypt.hash(newPassword, 10);
-    await pool.query('UPDATE users SET password = $1 WHERE id = $2', [nextHash, req.user.id]);
+    await pool.query("UPDATE users SET password = $1, auth_provider = 'local' WHERE id = $2", [
+      nextHash,
+      req.user.id,
+    ]);
 
-    res.json({ message: 'Password changed successfully' });
+    res.json({ message: 'Password updated successfully' });
   } catch (err) {
     next(err);
   }

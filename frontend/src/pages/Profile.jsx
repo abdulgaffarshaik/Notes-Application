@@ -73,11 +73,12 @@ export default function Profile() {
   const handleChangePassword = async (e) => {
     e.preventDefault();
     setPwdMsg(null);
-    if (!currentPassword) {
+    const needsCurrentPassword = user?.hasPassword !== false;
+    if (needsCurrentPassword && !currentPassword) {
       setPwdMsg({ type: 'error', text: 'Please enter your current password.' });
       return;
     }
-    if (newPassword.length < 6) {
+    if (newPassword.length < 8) {
       setPwdMsg({ type: 'error', text: 'New password must be at least 8 characters.' });
       return;
     }
@@ -194,22 +195,24 @@ export default function Profile() {
           <div className="settings-card">
             <div className="settings-card-header">
               <KeyRound size={19} />
-              <h2>Change Password</h2>
+              <h2>{user?.hasPassword === false ? 'Set Account Password' : 'Change Password'}</h2>
             </div>
             {pwdMsg && (
               <div className={`form-alert form-alert--${pwdMsg.type}`}>{pwdMsg.text}</div>
             )}
             <form onSubmit={handleChangePassword} className="settings-form">
-              <div className="form-group">
-                <label htmlFor="current-password">Current Password</label>
-                <input
-                  id="current-password"
-                  type="password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Enter current password"
-                />
-              </div>
+              {user?.hasPassword !== false && (
+                <div className="form-group">
+                  <label htmlFor="current-password">Current Password</label>
+                  <input
+                    id="current-password"
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Enter current password"
+                  />
+                </div>
+              )}
               <div className="form-group">
                 <label htmlFor="new-password">New Password</label>
                 <input
@@ -232,7 +235,7 @@ export default function Profile() {
               </div>
               <button type="submit" className="btn btn-primary">
                 <KeyRound size={16} />
-                <span>Update Password</span>
+                <span>{user?.hasPassword === false ? 'Set Password' : 'Update Password'}</span>
               </button>
             </form>
           </div>

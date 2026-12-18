@@ -24,6 +24,7 @@ function normalizeUser(u) {
     fullName: u.fullName || u.name || 'User',
     email: u.email,
     avatar: u.avatar || '',
+    hasPassword: u.has_password !== undefined ? Boolean(u.has_password) : u.auth_provider !== 'google',
     createdAt: u.createdAt || u.created_at || new Date().toISOString(),
   };
 }
@@ -121,8 +122,12 @@ export function AuthProvider({ children }) {
       method: 'PUT',
       body: JSON.stringify({ currentPassword, newPassword }),
     });
+    setUser((prev) => (prev ? { ...prev, hasPassword: true } : prev));
   };
   const verifyAccountPassword = async (password) => {
+    if (user?.hasPassword === false) {
+      return true;
+    }
     try {
       const data = await apiRequest('/auth/verify-password', {
         method: 'POST',
