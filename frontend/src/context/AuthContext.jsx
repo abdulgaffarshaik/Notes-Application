@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { signInWithPopup } from 'firebase/auth';
 import { getSavedTheme, saveTheme } from '../utils/storage';
 import { apiRequest } from '../utils/api';
+import { auth, googleProvider } from '../utils/firebase';
 const AuthContext = createContext(null);
 function saveToken(token, rememberMe = true) {
   if (rememberMe) {
@@ -83,6 +85,18 @@ export function AuthProvider({ children }) {
     setUser(sessionUser);
     return sessionUser;
   };
+  const signInWithGoogle = async () => {
+    const result = await signInWithPopup(auth, googleProvider);
+    const idToken = await result.user.getIdToken();
+    const data = await apiRequest('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ idToken }),
+    });
+    saveToken(data.token, true);
+    const sessionUser = normalizeUser(data.user);
+    setUser(sessionUser);
+    return sessionUser;
+  };
   const resetPasswordDemo = async ({ email, newPassword }) => {
     await apiRequest('/auth/reset-password', {
       method: 'POST',
@@ -134,6 +148,7 @@ export function AuthProvider({ children }) {
         loading,
         signUp,
         signIn,
+        signInWithGoogle,
         resetPasswordDemo,
         updateProfile,
         changePassword,
