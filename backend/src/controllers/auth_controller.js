@@ -1,6 +1,54 @@
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import pool from '../config/db.js';
+
+const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'notespace-f019c';
+
+async function verifyFirebaseIdToken(idToken) {
+    const parts = String(idToken || '').split('.');
+    if (parts.length !== 3) {
+        throw new Error('Invalid Firebase token format');
+    }
+
+    const header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+
+    if (!header.kid || header.alg !== 'RS256') {
+        throw new Error('Invalid Firebase token header');
+    }
+
+    const certsRes = await fetch(
+        'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com'
+    );
+    if (!certsRes.ok) {
+        throw new Error('Unable to fetch Google public keys');
+    }
+    const certs = await certsRes.json();
+    const cert = certs[header.kid];
+    if (!cert) {
+        throw new Error('Invalid Firebase token key id');
+    }
+
+    const verifier = crypto.createVerify('RSA-SHA256');
+    verifier.update(`${parts[0]}.${parts[1]}`);
+    const isValid = verifier.verify(cert, Buffer.from(parts[2], 'base64url'));
+    if (!isValid) {
+        throw new Error('Invalid Firebase token signature');
+    }
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (
+        payload.aud !== FIREBASE_PROJECT_ID ||
+        payload.iss !== `https://securetoken.google.com/${FIREBASE_PROJECT_ID}` ||
+        !payload.sub ||
+        payload.exp <= nowSec
+    ) {
+        throw new Error('Expired or invalid Firebase token claims');
+    }
+
+    return payload;
+}
 
 const Password_regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@!#$%&*?])[A-Za-z\d!@#$%&*?]{8,}$/;
 const generateToken = (user) => 
@@ -65,6 +113,53 @@ export const login = async (req, res, next) => {
         res.json({user: safeUser, token: generateToken(user)});
     }
     catch(err){
+        next(err);
+    }
+};
+
+export const googleAuth = async (req, res, next) => {
+    try {
+        const { idToken } = req.body;
+        if (!idToken) {
+            return res.status(400).json({ message: 'Firebase ID token is required' });
+        }
+
+        const decoded = await verifyFirebaseIdToken(idToken);
+        const email = String(decoded.email || '').trim().toLowerCase();
+        if (!email) {
+            return res.status(400).json({ message: 'Google account email not available' });
+        }
+
+        const displayName = String(decoded.name || email.split('@')[0] || 'User').trim();
+        const avatar = String(decoded.picture || '');
+
+        const existingRes = await pool.query('select * from users where email = $1', [email]);
+        let user = existingRes.rows[0];
+
+        if (!user) {
+            const randomSecret = crypto.randomBytes(32).toString('hex');
+            const hashed = await bcrypt.hash(randomSecret, 10);
+            const inserted = await pool.query(
+                `insert into users (name, email, password, avatar) values ($1, $2, $3, $4)
+                returning id, name, email, avatar, (note_lock_password is not null) as has_lock_password, default_note_style, hide_completed_todos, created_at`,
+                [displayName, email, hashed, avatar]
+            );
+            user = inserted.rows[0];
+        } else {
+            if (!user.avatar && avatar) {
+                await pool.query('update users set avatar = $1 where id = $2', [avatar, user.id]);
+                user.avatar = avatar;
+            }
+            const { password: _, note_lock_password, ...safeUser } = user;
+            safeUser.has_lock_password = Boolean(note_lock_password);
+            user = safeUser;
+        }
+
+        res.json({ user, token: generateToken(user) });
+    } catch (err) {
+        if (err.message?.includes('Firebase token')) {
+            return res.status(401).json({ message: err.message });
+        }
         next(err);
     }
 };
