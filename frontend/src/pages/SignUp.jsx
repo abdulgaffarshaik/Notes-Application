@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, UserPlus } from 'lucide-react';
-import logoImg from '../assets/logo.png';
+import { BookOpen, Eye, EyeOff, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 export default function SignUp() {
   const { signUp } = useAuth();
@@ -40,7 +39,12 @@ export default function SignUp() {
     setSubmitting(true);
     try {
       await signUp({ fullName, email, password });
-      navigate('/dashboard');
+      navigate('/signin', {
+        state: {
+          message: 'Account created successfully! Please sign in.',
+          email: email.trim().toLowerCase(),
+        },
+      });
     } catch (err) {
       setError(err.message || 'Could not create account.');
     } finally {
@@ -51,7 +55,9 @@ export default function SignUp() {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-brand">
-          <img src={logoImg} alt="NoteSpace logo" className="auth-logo-img" />
+          <span className="brand-icon-badge brand-icon-badge--lg" aria-hidden="true">
+            <BookOpen size={20} />
+          </span>
           <div>
             <h1 className="auth-app-name">NoteSpace</h1>
             <p className="auth-tagline">Your modern browser-based workspace</p>

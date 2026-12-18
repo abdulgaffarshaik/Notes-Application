@@ -5,12 +5,16 @@ import NoteCard from '../components/NoteCard';
 import PasswordModal from '../components/PasswordModal';
 import { useAuth } from '../context/AuthContext';
 import { useNotes } from '../context/NotesContext';
+const CATEGORIES = ['All', 'General', 'Work', 'Personal', 'Ideas', 'Study', 'Tasks'];
+
 export default function AllNotes() {
   const {
     activeNotes,
     searchQuery,
     setSearchQuery,
     filterNotesByQuery,
+    togglePinNote,
+    toggleFavoriteNote,
     archiveNote,
     lockNote,
     softDeleteNote,
@@ -18,9 +22,14 @@ export default function AllNotes() {
   const { verifyAccountPassword } = useAuth();
   const navigate = useNavigate();
   const [viewMode, setViewMode] = useState('grid');
+  const [selectedCategory, setSelectedCategory] = useState('All');
   const [lockTarget, setLockTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const visibleNotes = filterNotesByQuery(activeNotes);
+  const searchedNotes = filterNotesByQuery(activeNotes);
+  const visibleNotes =
+    selectedCategory === 'All'
+      ? searchedNotes
+      : searchedNotes.filter((n) => (n.category || 'General') === selectedCategory);
   const handleOpenOrEdit = (note) => {
     navigate(`/dashboard/note/${note.id}`);
   };
@@ -80,6 +89,18 @@ export default function AllNotes() {
           </button>
         </div>
       </div>
+      <div className="category-filter-bar" role="group" aria-label="Filter by category">
+        {CATEGORIES.map((cat) => (
+          <button
+            key={cat}
+            type="button"
+            className={`category-filter-pill ${selectedCategory === cat ? 'active' : ''}`}
+            onClick={() => setSelectedCategory(cat)}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
       {visibleNotes.length === 0 ? (
         <div className="empty-state">
           <div className="empty-state-icon">
@@ -120,6 +141,8 @@ export default function AllNotes() {
               variant="active"
               onOpen={handleOpenOrEdit}
               onEdit={handleOpenOrEdit}
+              onTogglePin={(n) => togglePinNote(n.id)}
+              onToggleFavorite={(n) => toggleFavoriteNote(n.id)}
               onArchive={(n) => archiveNote(n.id)}
               onLock={(n) => setLockTarget(n)}
               onDelete={(n) => setDeleteTarget(n)}

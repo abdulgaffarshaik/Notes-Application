@@ -14,8 +14,10 @@ import NoteEditor from './components/NoteEditor';
 import PasswordModal from './components/PasswordModal';
 import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
+import Landing from './pages/Landing';
 import Dashboard from './pages/Dashboard';
 import AllNotes from './pages/AllNotes';
+import Favorites from './pages/Favorites';
 import ArchivedNotes from './pages/ArchivedNotes';
 import RecycleBin from './pages/RecycleBin';
 import LockedNotes from './pages/LockedNotes';
@@ -104,7 +106,14 @@ export default function App() {
       <NotesProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route
+              path="/"
+              element={
+                <PublicOnlyRoute>
+                  <Landing />
+                </PublicOnlyRoute>
+              }
+            />
             <Route
               path="/signin"
               element={
@@ -133,6 +142,7 @@ export default function App() {
               <Route index element={<AllNotes />} />
               <Route path="new" element={<NoteEditor key="new-note" />} />
               <Route path="note/:id" element={<NoteDetailEditor />} />
+              <Route path="favorites" element={<Favorites />} />
               <Route path="archived" element={<ArchivedNotes />} />
               <Route path="locked" element={<LockedNotes />} />
               <Route path="bin" element={<RecycleBin />} />

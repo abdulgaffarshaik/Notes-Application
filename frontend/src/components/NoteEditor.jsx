@@ -20,7 +20,9 @@ import {
   Lock,
   MoreVertical,
   Palette,
+  Pin,
   Save,
+  Star,
   Trash2,
   X,
 } from 'lucide-react';
@@ -168,6 +170,8 @@ const ResizableImage = ImageExtension.extend({
     return ReactNodeViewRenderer(ResizableImageView);
   },
 });
+const NOTE_CATEGORIES = ['General', 'Work', 'Personal', 'Ideas', 'Study', 'Tasks'];
+
 export default function NoteEditor({ existingNote = null }) {
   const navigate = useNavigate();
   const { verifyAccountPassword } = useAuth();
@@ -182,6 +186,9 @@ export default function NoteEditor({ existingNote = null }) {
   const [noteId, setNoteId] = useState(existingNote?.id || null);
   const [title, setTitle] = useState(existingNote?.title || '');
   const [color, setColor] = useState(existingNote?.color || '#FFFFFF');
+  const [category, setCategory] = useState(existingNote?.category || 'General');
+  const [isPinned, setIsPinned] = useState(Boolean(existingNote?.isPinned));
+  const [isFavorite, setIsFavorite] = useState(Boolean(existingNote?.isFavorite));
   const [saveState, setSaveState] = useState(existingNote ? 'Saved' : 'Draft');
   const [menuOpen, setMenuOpen] = useState(false);
   const [colorPanelOpen, setColorPanelOpen] = useState(false);
@@ -194,6 +201,9 @@ export default function NoteEditor({ existingNote = null }) {
   const creatingPromiseRef = useRef(null);
   const titleRef = useRef(existingNote?.title || '');
   const colorRef = useRef(existingNote?.color || '#FFFFFF');
+  const categoryRef = useRef(existingNote?.category || 'General');
+  const isPinnedRef = useRef(Boolean(existingNote?.isPinned));
+  const isFavoriteRef = useRef(Boolean(existingNote?.isFavorite));
   const saveTimerRef = useRef(null);
   useEffect(() => {
     noteIdRef.current = noteId;
@@ -249,6 +259,12 @@ export default function NoteEditor({ existingNote = null }) {
       titleRef.current = existingNote.title || '';
       setColor(existingNote.color || '#FFFFFF');
       colorRef.current = existingNote.color || '#FFFFFF';
+      setCategory(existingNote.category || 'General');
+      categoryRef.current = existingNote.category || 'General';
+      setIsPinned(Boolean(existingNote.isPinned));
+      isPinnedRef.current = Boolean(existingNote.isPinned);
+      setIsFavorite(Boolean(existingNote.isFavorite));
+      isFavoriteRef.current = Boolean(existingNote.isFavorite);
       setSaveState('Saved');
       if (editor && editor.getHTML() !== existingNote.content) {
         editor.commands.setContent(existingNote.content || '', false);
@@ -273,6 +289,9 @@ export default function NoteEditor({ existingNote = null }) {
           title: nextTitle,
           content: nextContent,
           color: nextColor,
+          category: categoryRef.current,
+          isPinned: isPinnedRef.current,
+          isFavorite: isFavoriteRef.current,
         });
         const created = await creatingPromiseRef.current;
         creatingPromiseRef.current = null;
@@ -285,6 +304,9 @@ export default function NoteEditor({ existingNote = null }) {
         title: nextTitle.trim() || 'Untitled Note',
         content: nextContent,
         color: nextColor,
+        category: categoryRef.current,
+        isPinned: isPinnedRef.current,
+        isFavorite: isFavoriteRef.current,
       });
       setSaveState('Saved');
       return noteIdRef.current;
@@ -320,6 +342,30 @@ export default function NoteEditor({ existingNote = null }) {
     colorRef.current = nextColor;
     if (editor) {
       await persistCurrentNote(titleRef.current, editor.getHTML(), nextColor, Boolean(noteIdRef.current));
+    }
+  };
+  const handleCategoryChange = async (e) => {
+    const nextCat = e.target.value;
+    setCategory(nextCat);
+    categoryRef.current = nextCat;
+    if (editor) {
+      await persistCurrentNote(titleRef.current, editor.getHTML(), colorRef.current, Boolean(noteIdRef.current));
+    }
+  };
+  const handleTogglePin = async () => {
+    const next = !isPinnedRef.current;
+    setIsPinned(next);
+    isPinnedRef.current = next;
+    if (editor) {
+      await persistCurrentNote(titleRef.current, editor.getHTML(), colorRef.current, Boolean(noteIdRef.current));
+    }
+  };
+  const handleToggleFavorite = async () => {
+    const next = !isFavoriteRef.current;
+    setIsFavorite(next);
+    isFavoriteRef.current = next;
+    if (editor) {
+      await persistCurrentNote(titleRef.current, editor.getHTML(), colorRef.current, Boolean(noteIdRef.current));
     }
   };
   const handleManualSave = async () => {
@@ -428,6 +474,35 @@ export default function NoteEditor({ existingNote = null }) {
             <span>Back</span>
           </button>
           <div className="editor-topbar-right">
+            <select
+              className="editor-category-select"
+              value={category}
+              onChange={handleCategoryChange}
+              aria-label="Note category"
+              title="Note category"
+            >
+              {NOTE_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className={`icon-btn ${isPinned ? 'is-pinned' : ''}`}
+              title={isPinned ? 'Unpin Note' : 'Pin Note'}
+              aria-label={isPinned ? 'Unpin Note' : 'Pin Note'}
+              onClick={handleTogglePin}>
+              <Pin size={17} />
+            </button>
+            <button
+              type="button"
+              className={`icon-btn ${isFavorite ? 'is-favorite' : ''}`}
+              title={isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
+              aria-label={isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
+              onClick={handleToggleFavorite}>
+              <Star size={17} fill={isFavorite ? 'currentColor' : 'none'} />
+            </button>
             <span className="editor-save-pill">
               <Check size={13} />
               <span>{saveState}</span>

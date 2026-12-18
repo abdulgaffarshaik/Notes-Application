@@ -68,10 +68,7 @@ export function AuthProvider({ children }) {
         password,
       }),
     });
-    saveToken(data.token, true);
-    const sessionUser = normalizeUser(data.user);
-    setUser(sessionUser);
-    return sessionUser;
+    return normalizeUser(data.user);
   };
   const signIn = async ({ email, password, rememberMe = true }) => {
     const data = await apiRequest('/auth/login', {

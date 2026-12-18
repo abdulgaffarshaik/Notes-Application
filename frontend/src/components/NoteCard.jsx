@@ -7,7 +7,9 @@ import {
   ExternalLink,
   Lock,
   MoreVertical,
+  Pin,
   RotateCcw,
+  Star,
   Trash2,
   Unlock,
 } from 'lucide-react';
@@ -22,6 +24,8 @@ export default function NoteCard({
   onRestore,
   onLock,
   onUnlock,
+  onTogglePin,
+  onToggleFavorite,
   onDelete,
   onPermanentDelete,
 }) {
@@ -63,16 +67,54 @@ export default function NoteCard({
         }}}>
       <div className="note-card-top">
         <div className="note-card-title-wrap">
-          {note.isLocked && (
-            <span className="note-lock-pill" title="Password protected">
-              <Lock size={13} />
-              <span>Locked</span>
-            </span>)}
+          <div className="note-card-badges">
+            {note.category && (
+              <span className="note-category-pill">{note.category}</span>
+            )}
+            {note.isPinned && (
+              <span className="note-pin-pill" title="Pinned">
+                <Pin size={11} />
+                <span>Pinned</span>
+              </span>
+            )}
+            {note.isLocked && (
+              <span className="note-lock-pill" title="Password protected">
+                <Lock size={13} />
+                <span>Locked</span>
+              </span>
+            )}
+          </div>
           <h3 className="note-card-title">
             {note.isLocked ? note.title || 'Private Note' : note.title || 'Untitled Note'}
           </h3>
         </div>
         <div className="note-card-menu-wrap" ref={menuRef} onClick={(e) => e.stopPropagation()}>
+          {variant === 'active' && (
+            <>
+              {onTogglePin && (
+                <button
+                  type="button"
+                  className={`icon-btn note-card-quick-btn ${note.isPinned ? 'is-pinned' : ''}`}
+                  onClick={(e) => handleAction(e, onTogglePin)}
+                  title={note.isPinned ? 'Unpin note' : 'Pin note'}
+                  aria-label={note.isPinned ? 'Unpin note' : 'Pin note'}
+                >
+                  <Pin size={15} />
+                </button>
+              )}
+              {onToggleFavorite && (
+                <button
+                  type="button"
+                  className={`icon-btn note-card-quick-btn ${note.isFavorite ? 'is-favorite' : ''}`}
+                  onClick={(e) => handleAction(e, onToggleFavorite)}
+                  title={note.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                  aria-label={note.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                >
+                  <Star size={15} fill={note.isFavorite ? 'currentColor' : 'none'} />
+                </button>
+              )}
+            </>
+          )}
           <button
             type="button"
             className="icon-btn note-card-menu-btn"
@@ -99,6 +141,24 @@ export default function NoteCard({
                     <Edit3 size={15} />
                     <span>Edit Note</span>
                   </button>
+                  {onTogglePin && (
+                    <button
+                      type="button"
+                      className="dropdown-item"
+                      onClick={(e) => handleAction(e, onTogglePin)}>
+                      <Pin size={15} />
+                      <span>{note.isPinned ? 'Unpin Note' : 'Pin Note'}</span>
+                    </button>
+                  )}
+                  {onToggleFavorite && (
+                    <button
+                      type="button"
+                      className="dropdown-item"
+                      onClick={(e) => handleAction(e, onToggleFavorite)}>
+                      <Star size={15} />
+                      <span>{note.isFavorite ? 'Remove Favorite' : 'Add to Favorites'}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="dropdown-item"

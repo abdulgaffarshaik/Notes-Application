@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, KeyRound, LogIn, Sparkles, X } from 'lucide-react';
-import logoImg from '../assets/logo.png';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { BookOpen, Eye, EyeOff, KeyRound, LogIn, Sparkles, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getRememberedEmail, setRememberedEmail } from '../utils/storage';
 export default function SignIn() {
   const { signIn, resetPasswordDemo } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState(() => getRememberedEmail());
+  const location = useLocation();
+  const [email, setEmail] = useState(() => location.state?.email || getRememberedEmail());
+  const [successMsg] = useState(() => location.state?.message || '');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
@@ -66,7 +67,9 @@ export default function SignIn() {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-brand">
-          <img src={logoImg} alt="NoteSpace logo" className="auth-logo-img" />
+          <span className="brand-icon-badge brand-icon-badge--lg" aria-hidden="true">
+            <BookOpen size={20} />
+          </span>
           <div>
             <h1 className="auth-app-name">NoteSpace</h1>
             <p className="auth-tagline">Organize thoughts, rich notes &amp; reminders</p>
@@ -76,6 +79,7 @@ export default function SignIn() {
           <h2>Welcome</h2>
           <p>Sign in to access your personal NoteSpace workspace.</p>
         </div>
+        {successMsg && <div className="form-alert form-alert--success">{successMsg}</div>}
         {error && <div className="form-alert form-alert--error">{error}</div>}
         <form onSubmit={handleSubmit} className="auth-form" noValidate>
           <div className="form-group">

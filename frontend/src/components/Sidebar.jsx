@@ -3,15 +3,16 @@ import { NavLink } from 'react-router-dom';
 import {
   Archive,
   Bell,
+  BookOpen,
   FilePlus2,
   Lock,
   PanelLeftClose,
   PanelLeftOpen,
+  Star,
   StickyNote,
   Trash2,
   X,
 } from 'lucide-react';
-import logoImg from '../assets/logo.png';
 import { useNotes } from '../context/NotesContext';
 export default function Sidebar({
   collapsed,
@@ -32,6 +33,12 @@ export default function Sidebar({
       to: '/dashboard/new',
       label: 'New Note',
       icon: FilePlus2,
+    },
+    {
+      to: '/dashboard/favorites',
+      label: 'Favorites',
+      icon: Star,
+      count: stats.favoriteNotes,
     },
     {
       to: '/dashboard/archived',
@@ -74,7 +81,9 @@ export default function Sidebar({
       >
         <div className="sidebar-header">
           <div className="sidebar-brand">
-            <img src={logoImg} alt="NoteSpace" className="sidebar-logo-img" />
+            <span className="brand-icon-badge" aria-hidden="true">
+              <BookOpen size={17} />
+            </span>
             {!collapsed && <span className="sidebar-brand-text">NoteSpace</span>}
           </div>
           <button
@@ -125,7 +134,7 @@ export default function Sidebar({
         {!collapsed && (
           <div className="sidebar-footer">
             <div className="sidebar-storage-note">
-              Saved locally in browser storage
+              NoteSpace · Cloud Synced
             </div>
           </div>
         )}
