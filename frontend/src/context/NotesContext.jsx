@@ -14,6 +14,8 @@ function mapBackendNote(n) {
     color: n.color || '#FFFFFF',
     status,
     isPinned: Boolean(n.is_pinned),
+    isFavorite: Boolean(n.is_favorite),
+    category: n.category || 'General',
     isLocked: Boolean(n.is_locked),
     lockPasswordHash: n.lock_password_hash || null,
     createdAt: n.created_at,
@@ -94,13 +96,23 @@ export function NotesProvider({ children }) {
     }
     fetchAllData();
   }, [user?.id, fetchAllData]);
-  const createNote = async ({ title = '', content = '', color = '#FFFFFF' } = {}) => {
+  const createNote = async ({
+    title = '',
+    content = '',
+    color = '#FFFFFF',
+    category = 'General',
+    isPinned = false,
+    isFavorite = false,
+  } = {}) => {
     const created = await apiRequest('/notes', {
       method: 'POST',
       body: JSON.stringify({
         title: title.trim() || 'Untitled Note',
         content,
         color,
+        category: category || 'General',
+        is_pinned: isPinned,
+        is_favorite: isFavorite,
       }),
     });
     const mapped = mapBackendNote(created);
@@ -112,7 +124,9 @@ export function NotesProvider({ children }) {
     if (updates.title !== undefined) payload.title = updates.title;
     if (updates.content !== undefined) payload.content = updates.content;
     if (updates.color !== undefined) payload.color = updates.color;
+    if (updates.category !== undefined) payload.category = updates.category;
     if (updates.isPinned !== undefined) payload.is_pinned = updates.isPinned;
+    if (updates.isFavorite !== undefined) payload.is_favorite = updates.isFavorite;
     if (updates.isLocked !== undefined) payload.is_locked = updates.isLocked;
     if (updates.lockPasswordHash !== undefined) payload.lock_password_hash = updates.lockPasswordHash;
     if (updates.status !== undefined) {
@@ -124,6 +138,16 @@ export function NotesProvider({ children }) {
     });
     const mapped = mapBackendNote(updated);
     setNotes((prev) => prev.map((n) => (n.id === id ? mapped : n)));
+  };
+  const togglePinNote = async (id) => {
+    const target = notes.find((n) => n.id === id);
+    if (!target) return;
+    await updateNote(id, { isPinned: !target.isPinned });
+  };
+  const toggleFavoriteNote = async (id) => {
+    const target = notes.find((n) => n.id === id);
+    if (!target) return;
+    await updateNote(id, { isFavorite: !target.isFavorite });
   };
   const archiveNote = async (id) => {
     const updated = await apiRequest(`/notes/${id}`, {
@@ -215,25 +239,35 @@ export function NotesProvider({ children }) {
         note_id: noteId,
       }),
     });
-    const mapped = mapBackendTodoToReminder(created);
+    const mapped = {
+      ...mapBackendTodoToReminder(created),
+      date: date || '',
+      time: time || '09:00',
+    };
     setReminders((prev) => [mapped, ...prev]);
     return mapped;
   };
   const updateReminder = async (id, updates) => {
     const payload = {};
+    let nextDate;
+    let nextTime;
     if (updates.title !== undefined) payload.task_text = updates.title;
     if (updates.completed !== undefined) payload.is_completed = updates.completed;
     if (updates.date !== undefined || updates.time !== undefined) {
       const current = reminders.find((r) => r.id === id);
-      const d = updates.date ?? current?.date;
-      const t = updates.time ?? current?.time ?? '09:00';
-      payload.reminder_at = d ? new Date(`${d}T${t}:00`).toISOString() : null;
+      nextDate = updates.date ?? current?.date;
+      nextTime = updates.time ?? current?.time ?? '09:00';
+      payload.reminder_at = nextDate ? new Date(`${nextDate}T${nextTime}:00`).toISOString() : null;
     }
     const updated = await apiRequest(`/todos/${id}`, {
       method: 'PUT',
       body: JSON.stringify(payload),
     });
-    const mapped = mapBackendTodoToReminder(updated);
+    const mapped = {
+      ...mapBackendTodoToReminder(updated),
+      ...(nextDate !== undefined ? { date: nextDate } : {}),
+      ...(nextTime !== undefined ? { time: nextTime } : {}),
+    };
     setReminders((prev) => prev.map((r) => (r.id === id ? mapped : r)));
   };
   const deleteReminder = async (id) => {
@@ -263,7 +297,17 @@ export function NotesProvider({ children }) {
     await updateReminder(id, { completed: !target.completed });
   };
   const activeNotes = useMemo(
-    () => notes.filter((n) => n.status === 'active' && !n.isLocked),
+    () =>
+      notes
+        .filter((n) => n.status === 'active' && !n.isLocked)
+        .sort((a, b) => Number(b.isPinned) - Number(a.isPinned)),
+    [notes]
+  );
+  const favoriteNotes = useMemo(
+    () =>
+      notes
+        .filter((n) => n.isFavorite && n.status === 'active' && !n.isLocked)
+        .sort((a, b) => Number(b.isPinned) - Number(a.isPinned)),
     [notes]
   );
   const archivedNotes = useMemo(
@@ -282,12 +326,13 @@ export function NotesProvider({ children }) {
     () => ({
       totalNotes: notes.filter((n) => n.status !== 'deleted').length,
       activeNotes: activeNotes.length,
+      favoriteNotes: favoriteNotes.length,
       archivedNotes: archivedNotes.length,
       lockedNotes: lockedNotes.length,
       totalReminders: reminders.length,
       upcomingReminders: reminders.filter((r) => !r.completed).length,
     }),
-    [notes, activeNotes.length, archivedNotes.length, lockedNotes.length, reminders]
+    [notes, activeNotes.length, favoriteNotes.length, archivedNotes.length, lockedNotes.length, reminders]
   );
   const filterNotesByQuery = (list, query = searchQuery) => {
     const q = query.trim().toLowerCase();
@@ -306,6 +351,7 @@ export function NotesProvider({ children }) {
       value={{
         notes,
         activeNotes,
+        favoriteNotes,
         archivedNotes,
         lockedNotes,
         deletedNotes,
@@ -317,6 +363,8 @@ export function NotesProvider({ children }) {
         filterNotesByQuery,
         createNote,
         updateNote,
+        togglePinNote,
+        toggleFavoriteNote,
         archiveNote,
         restoreNote,
         softDeleteNote,
