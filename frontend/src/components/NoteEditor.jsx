@@ -69,7 +69,7 @@ const FontSize = Extension.create({
     };
   },
 });
-function ResizableImageView({ node, updateAttributes, deleteNode, selected }) {
+function ResizableImageView({ node, updateAttributes, deleteNode, selected }) { // Custom TipTap image node view with drag-to-resize handle and delete button
   const [resolvedSrc, setResolvedSrc] = useState('');
   const imgRef = useRef(null);
   const width = node.attrs.width || 380;
@@ -82,18 +82,18 @@ function ResizableImageView({ node, updateAttributes, deleteNode, selected }) {
       active = false;
     };
   }, [node.attrs.src]);
-  const startResize = (e) => {
+  const startResize = (e) => { // Starts mouse drag tracking for image resizing
     e.preventDefault();
     e.stopPropagation();
     const startX = e.clientX;
     const startWidth = imgRef.current?.getBoundingClientRect().width || Number(width) || 380;
 
-    const onMouseMove = (moveEvent) => {
+    const onMouseMove = (moveEvent) => { // Updates image width dynamically while dragging
       const nextWidth = Math.max(120, Math.min(920, Math.round(startWidth + (moveEvent.clientX - startX))));
       updateAttributes({ width: nextWidth });
     };
 
-    const onMouseUp = () => {
+    const onMouseUp = () => { // Stops image resize listeners on mouse release
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
     };
@@ -172,6 +172,7 @@ const ResizableImage = ImageExtension.extend({
 });
 const NOTE_CATEGORIES = ['General', 'Work', 'Personal', 'Ideas', 'Study', 'Tasks'];
 
+//text editor for creating and updating notes with categories, colors, and pdf export 
 export default function NoteEditor({ existingNote = null }) {
   const navigate = useNavigate();
   const { verifyAccountPassword } = useAuth();
@@ -214,14 +215,14 @@ export default function NoteEditor({ existingNote = null }) {
   useEffect(() => {
     colorRef.current = color;
   }, [color]);
-  const showToast = (message, type = 'success') => {
+  const showToast = (message, type = 'success') => { // Shows a temporary status toast notification
     setToast({ message, type });
     setTimeout(() => {
       setToast((curr) => (curr?.message === message ? null : curr));
     }, 3200);
   };
   useEffect(() => {
-    const onOutside = (e) => {
+    const onOutside = (e) => { // Closes the editor more-actions dropdown on outside click
       if (menuRef.current && !menuRef.current.contains(e.target)) {
         setMenuOpen(false);
       }
@@ -271,7 +272,7 @@ export default function NoteEditor({ existingNote = null }) {
       }
     }
   }, [existingNote?.id]);
-  const persistCurrentNote = async (nextTitle, nextContent, nextColor, forceCreate = false) => {
+  const persistCurrentNote = async (nextTitle, nextContent, nextColor, forceCreate = false) => { // Creates or updates the note on the backend
     const hasMeaningfulData =
       nextTitle.trim().length > 0 ||
       nextContent.replace(/<[^>]+>/g, '').trim().length > 0 ||
@@ -317,7 +318,7 @@ export default function NoteEditor({ existingNote = null }) {
       return noteIdRef.current;
     }
   };
-  const scheduleAutoSave = (nextTitle, nextContent, nextColor) => {
+  const scheduleAutoSave = (nextTitle, nextContent, nextColor) => { // Debounces autosave after title or content edits
     setSaveState('Saving...');
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
@@ -329,7 +330,7 @@ export default function NoteEditor({ existingNote = null }) {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
   }, []);
-  const handleTitleChange = (e) => {
+  const handleTitleChange = (e) => { // Updates title state and triggers autosave
     const nextTitle = e.target.value;
     setTitle(nextTitle);
     titleRef.current = nextTitle;
@@ -337,14 +338,14 @@ export default function NoteEditor({ existingNote = null }) {
       scheduleAutoSave(nextTitle, editor.getHTML(), colorRef.current);
     }
   };
-  const handleColorChange = async (nextColor) => {
+  const handleColorChange = async (nextColor) => { // Applies selected background color and saves
     setColor(nextColor);
     colorRef.current = nextColor;
     if (editor) {
       await persistCurrentNote(titleRef.current, editor.getHTML(), nextColor, Boolean(noteIdRef.current));
     }
   };
-  const handleCategoryChange = async (e) => {
+  const handleCategoryChange = async (e) => { // Updates note category and saves
     const nextCat = e.target.value;
     setCategory(nextCat);
     categoryRef.current = nextCat;
@@ -352,7 +353,7 @@ export default function NoteEditor({ existingNote = null }) {
       await persistCurrentNote(titleRef.current, editor.getHTML(), colorRef.current, Boolean(noteIdRef.current));
     }
   };
-  const handleTogglePin = async () => {
+  const handleTogglePin = async () => { // Toggles pin state for the current note
     const next = !isPinnedRef.current;
     setIsPinned(next);
     isPinnedRef.current = next;
@@ -399,7 +400,7 @@ export default function NoteEditor({ existingNote = null }) {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     return persistCurrentNote(titleRef.current, editor.getHTML(), colorRef.current, true);
   };
-  const handleExportPDF = async () => {
+  const handleExportPDF = async () => { // Exports current note content as a PDF download
     setMenuOpen(false);
     if (!editor) return;
     try {
@@ -414,11 +415,11 @@ export default function NoteEditor({ existingNote = null }) {
       showToast('Failed to generate PDF. Please try again.', 'error');
     }
   };
-  const handleSelectAll = () => {
+  const handleSelectAll = () => { // Selects all content inside the editor
     setMenuOpen(false);
     editor?.chain().focus().selectAll().run();
   };
-  const handleDuplicate = async () => {
+  const handleDuplicate = async () => { // Duplicates current note and opens the copy
     setMenuOpen(false);
     const id = await ensureNoteSavedBeforeAction();
     if (!id) return;
@@ -428,7 +429,7 @@ export default function NoteEditor({ existingNote = null }) {
       navigate(`/dashboard/note/${copy.id}`);
     }
   };
-  const handleLockConfirm = async (password) => {
+  const handleLockConfirm = async (password) => { // Locks the note with entered password and redirects
     const id = await ensureNoteSavedBeforeAction();
     if (!id) return false;
     await lockNote(id, password);
@@ -436,7 +437,7 @@ export default function NoteEditor({ existingNote = null }) {
     navigate('/dashboard/locked');
     return true;
   };
-  const handleDeleteConfirm = async (password) => {
+  const handleDeleteConfirm = async (password) => { // Verifies password (for non-Google users) and moves note to trash
     const valid = await verifyAccountPassword(password);
     if (!valid) return false;
     const id = await ensureNoteSavedBeforeAction();
@@ -446,7 +447,7 @@ export default function NoteEditor({ existingNote = null }) {
     navigate('/dashboard');
     return true;
   };
-  const handleSaveReminder = async ({ title: remTitle, date, time }) => {
+  const handleSaveReminder = async ({ title: remTitle, date, time }) => { // Links a new reminder to the current note
     const id = await ensureNoteSavedBeforeAction();
     await addReminder({ title: remTitle, date, time, noteId: id });
     showToast('Reminder scheduled!');

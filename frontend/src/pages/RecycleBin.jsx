@@ -5,7 +5,8 @@ import PasswordModal from '../components/PasswordModal';
 import { useAuth } from '../context/AuthContext';
 import { useNotes } from '../context/NotesContext';
 import { formatDateOnly, formatDateTime } from '../utils/storage';
-export default function RecycleBin() {
+export default function RecycleBin() { 
+  // Shows deleted notes and reminders with restore or permanent erase// Shows deleted notes and reminders with restore or permanent erase
   const {
     deletedNotes,
     deletedTodos,
@@ -28,8 +29,8 @@ export default function RecycleBin() {
     return deletedTodos.filter((t) => (t.title || '').toLowerCase().includes(q));
   }, [deletedTodos, searchQuery]);
   const totalDeletedCount = deletedNotes.length + deletedTodos.length;
-  const totalVisibleCount = visibleNotes.length + visibleTodos.length;
-  const handleConfirmSingleDelete = async (password) => {
+  const totalVisibleCount = visibleNotes.length + visibleTodos.length; 
+  const handleConfirmSingleDelete = async (password) => {// Permanently deletes a single trashed note or reminder
     const valid = await verifyAccountPassword(password);
     if (!valid) return false;
     if (permDeleteTarget) {
@@ -41,7 +42,7 @@ export default function RecycleBin() {
     }
     return true;
   };
-  const handleConfirmEmptyBin = async (password) => {
+  const handleConfirmEmptyBin = async (password) => { // Permanently clears all items in the recycle bin
     const valid = await verifyAccountPassword(password);
     if (!valid) return false;
     await emptyRecycleBin();

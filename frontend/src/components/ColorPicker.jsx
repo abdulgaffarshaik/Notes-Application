@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check, Palette } from 'lucide-react';
 import { NOTE_COLORS } from '../utils/storage';
+// color switch picker for note card backgrounds
 export default function ColorPicker({ value, onChange, compact = false }) {
   const isPreset = NOTE_COLORS.some((c) => c.value.toLowerCase() === (value || '').toLowerCase());
   return (

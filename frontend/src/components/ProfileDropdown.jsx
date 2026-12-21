@@ -2,13 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { KeyRound, LogOut, Moon, Settings, Sun, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+//user avatar dropdown with quick links to profile and logout
 export default function ProfileDropdown() {
   const { user, theme, toggleTheme, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
   const navigate = useNavigate();
   useEffect(() => {
-    const onOutside = (e) => {
+    const onOutside = (e) => { // Closes dropdown when clicking outside
       if (containerRef.current && !containerRef.current.contains(e.target)) {
         setOpen(false);
       }
@@ -22,7 +23,7 @@ export default function ProfileDropdown() {
     .slice(0, 2)
     .map((p) => p[0].toUpperCase())
     .join('');
-  const go = (path) => {
+  const go = (path) => { // Closes dropdown and navigates to target route
     setOpen(false);
     navigate(path);
   };

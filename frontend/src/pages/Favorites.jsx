@@ -6,7 +6,7 @@ import PasswordModal from '../components/PasswordModal';
 import { useAuth } from '../context/AuthContext';
 import { useNotes } from '../context/NotesContext';
 
-export default function Favorites() {
+export default function Favorites() { // Lists all notes marked as favorite
   const {
     favoriteNotes,
     filterNotesByQuery,
@@ -23,17 +23,17 @@ export default function Favorites() {
 
   const visibleNotes = filterNotesByQuery(favoriteNotes);
 
-  const handleOpenOrEdit = (note) => {
+  const handleOpenOrEdit = (note) => { // Opens selected favorite note in editor
     navigate(`/dashboard/note/${note.id}`);
   };
 
-  const handleLockConfirm = async (password) => {
+  const handleLockConfirm = async (password) => { // Locks selected favorite note with password
     if (!lockTarget) return false;
     await lockNote(lockTarget.id, password);
     return true;
   };
 
-  const handleDeleteConfirm = async (password) => {
+  const handleDeleteConfirm = async (password) => { // Verifies password if needed and moves favorite note to bin
     const valid = await verifyAccountPassword(password);
     if (!valid) return false;
     if (deleteTarget) {

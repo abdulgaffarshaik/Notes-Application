@@ -8,6 +8,7 @@ import { useNotes } from '../context/NotesContext';
 const CATEGORIES = ['All', 'General', 'Work', 'Personal', 'Ideas', 'Study', 'Tasks'];
 
 export default function AllNotes() {
+  // Displays active notes with search, category filters, and grid/list view
   const {
     activeNotes,
     searchQuery,
@@ -30,15 +31,15 @@ export default function AllNotes() {
     selectedCategory === 'All'
       ? searchedNotes
       : searchedNotes.filter((n) => (n.category || 'General') === selectedCategory);
-  const handleOpenOrEdit = (note) => {
+  const handleOpenOrEdit = (note) => { // Navigates to note editor page
     navigate(`/dashboard/note/${note.id}`);
   };
-  const handleLockConfirm = async (password) => {
+  const handleLockConfirm = async (password) => { // Locks selected note with password
     if (!lockTarget) return false;
     await lockNote(lockTarget.id, password);
     return true;
   };
-  const handleDeleteConfirm = async (password) => {
+  const handleDeleteConfirm = async (password) => { // Verifies password if needed and moves note to bin
     const valid = await verifyAccountPassword(password);
     if (!valid) return false;
     if (deleteTarget) {

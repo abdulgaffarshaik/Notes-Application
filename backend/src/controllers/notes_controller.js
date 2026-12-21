@@ -1,5 +1,8 @@
 import pool from '../config/db.js';
 
+
+/*fetching the Notes by using the queries as while searching the notes by wirting query ex: ?view=all then it fetches the all notes 
+and implemented by searching as locked one and archived one and category searches and sorting also */
 export const getNotes = async(req, res, next) =>{
     try{
         const {search = '', view = 'all', sort = 'newest', category = ''} = req.query;
@@ -53,6 +56,7 @@ export const getNotes = async(req, res, next) =>{
     }
 };
 
+// creating the Notes wth the required payload
 export const createNote = async(req, res, next) =>{
     try{
         const {title = 'Untitled', content = '', color = '#ffffff', is_pinned = false, is_favorite = false, category = 'General', is_archived = false, is_locked = false, reminder_at = null} = req.body;
@@ -66,6 +70,8 @@ export const createNote = async(req, res, next) =>{
         next(err);
     }
 };
+
+// updating the Note by their id and payload as it requies
 
 export const updateNote = async (req, res, next) => {
     try{
@@ -94,6 +100,7 @@ export const updateNote = async (req, res, next) => {
     }
 };
 
+// deleting the note by their id
 export const deleteNote = async(req, res, next) => {
     try{
         const {id} = req.params;

@@ -14,6 +14,8 @@ import {
   X,
 } from 'lucide-react';
 import { useNotes } from '../context/NotesContext';
+
+/* left navigation rail with live counts for notes, fav, archive, vault, reminders, and bin*/
 export default function Sidebar({
   collapsed,
   onToggleCollapse,

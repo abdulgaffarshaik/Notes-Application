@@ -16,18 +16,20 @@ import {
   Unlink,
 } from 'lucide-react';
 const FONT_SIZES = ['12px', '14px', '16px', '18px', '20px', '24px', '28px', '32px'];
-export default function Toolbar({ editor, onUploadImages, disabled = false }) {
+export default function Toolbar({ editor, onUploadImages, disabled = false }) { // text formatting bar for TipTap editor
   const fileInputRef = useRef(null);
   const [linkBarOpen, setLinkBarOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   if (!editor) return null;
   const currentFontSize = editor.getAttributes('textStyle').fontSize || '16px';
   const currentColor = editor.getAttributes('textStyle').color || '#24212D';
+  // Opens inline URL input for adding a hyperlink
   const handleOpenLinkBar = () => {
     const previousUrl = editor.getAttributes('link').href || '';
     setLinkUrl(previousUrl);
     setLinkBarOpen((v) => !v);
   };
+  // Applies or removes link on selected editor text
   const handleApplyLink = (e) => {
     e.preventDefault();
     const trimmed = linkUrl.trim();
@@ -41,6 +43,7 @@ export default function Toolbar({ editor, onUploadImages, disabled = false }) {
     }
     setLinkBarOpen(false);
   };
+  // Passes selected image files to the editor upload handler
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length > 0 && onUploadImages) {

@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Camera, KeyRound, LogOut, Moon, Save, Sun, Trash2, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-export default function Profile() {
+export default function Profile() { // User profile settings, avatar upload, password management, and theme toggle
   const { user, theme, toggleTheme, updateProfile, changePassword, logout } = useAuth();
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
@@ -20,7 +20,7 @@ export default function Profile() {
     .slice(0, 2)
     .map((p) => p[0].toUpperCase())
     .join('');
-  const handleAvatarUpload = (e) => {
+  const handleAvatarUpload = (e) => { // Validates and reads uploaded profile image as base64
     const file = e.target.files?.[0];
     if (!file) return;
     if (!['image/png', 'image/jpeg', 'image/jpg', 'image/webp'].includes(file.type)) {
@@ -52,7 +52,7 @@ export default function Profile() {
     reader.readAsDataURL(file);
     e.target.value = '';
   };
-  const handleSaveProfile = (e) => {
+  const handleSaveProfile = (e) => { // Saves updated full name, email, and avatar
     e.preventDefault();
     setProfileMsg(null);
     if (!fullName.trim() || fullName.trim().length < 2) {
@@ -70,7 +70,7 @@ export default function Profile() {
       setProfileMsg({ type: 'error', text: err.message || 'Could not update profile.' });
     }
   };
-  const handleChangePassword = async (e) => {
+  const handleChangePassword = async (e) => { // Validates and updates or sets account password
     e.preventDefault();
     setPwdMsg(null);
     const needsCurrentPassword = user?.hasPassword !== false;

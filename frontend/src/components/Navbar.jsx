@@ -5,13 +5,14 @@ import logoImg from '../assets/logo.png';
 import SearchBar from './SearchBar';
 import ProfileDropdown from './ProfileDropdown';
 import { useNotes } from '../context/NotesContext';
+// Top navigation bar with search bar, profile menu and notification 
 export default function Navbar({ onToggleMobileSidebar }) {
   const { searchQuery, setSearchQuery, reminders, stats } = useNotes();
   const [notifOpen, setNotifOpen] = useState(false);
   const notifRef = useRef(null);
   const navigate = useNavigate();
   useEffect(() => {
-    const onOutside = (e) => {
+    const onOutside = (e) => { // Closes notifications popover when clicking outside
       if (notifRef.current && !notifRef.current.contains(e.target)) {
         setNotifOpen(false);
       }

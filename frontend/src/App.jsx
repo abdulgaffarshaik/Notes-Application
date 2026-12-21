@@ -24,7 +24,7 @@ import LockedNotes from './pages/LockedNotes';
 import Reminders from './pages/Reminders';
 import Profile from './pages/Profile';
 
-function ProtectedRoute({ children }) {
+function ProtectedRoute({ children }) { // Redirects unauthenticated users to sign-in
   const { user, loading } = useAuth();
   if (loading) {
     return (
@@ -38,7 +38,7 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
-function PublicOnlyRoute({ children }) {
+function PublicOnlyRoute({ children }) { // Redirects logged-in users away from public auth pages
   const { user, loading } = useAuth();
   if (loading) {
     return (
@@ -51,7 +51,7 @@ function PublicOnlyRoute({ children }) {
   if (user) return <Navigate to="/dashboard" replace />;
   return children;
 }
-
+// Loads an existing note by route id or redirects if missing/locked
 function NoteDetailEditor() {
   const { id } = useParams();
   const location = useLocation();
@@ -100,7 +100,7 @@ function NoteDetailEditor() {
   return <NoteEditor key={note.id} existingNote={note} />;
 }
 
-export default function App() {
+export default function App() { //Main app routes and Auth and notes context providers
   return (
     <AuthProvider>
       <NotesProvider>

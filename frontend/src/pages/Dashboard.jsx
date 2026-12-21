@@ -4,7 +4,7 @@ import { Archive, Bell, FileText, Layers, Lock } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import { useNotes } from '../context/NotesContext';
-export default function Dashboard() {
+export default function Dashboard() { // Main workspace layout wrapping sidebar, navbar, and page outlet
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { stats } = useNotes();

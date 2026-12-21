@@ -26,7 +26,7 @@ const SIDE_ITEMS = [
   { id: 'reminders', label: 'Reminders', icon: Bell },
   { id: 'trash', label: 'Recycle Bin', icon: Trash2 },
 ];
-
+// Public landing page with interactive workspace preview
 export default function Landing() {
   const [activeNav, setActiveNav] = useState('notes');
   const [todos, setTodos] = useState([
@@ -35,7 +35,7 @@ export default function Landing() {
     { id: 3, text: 'Water the plants', time: 'Completed', done: true },
   ]);
   const [trashVisible, setTrashVisible] = useState(true);
-
+// Toggles interactive demo todo checkbox on landing preview
   const toggleTodo = (id) => {
     setTodos((prev) =>
       prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t))

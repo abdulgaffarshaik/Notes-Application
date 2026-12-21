@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Bell, Calendar, CheckCircle2, Circle, Clock, Edit2, Plus, Trash2 } from 'lucide-react';
 import ReminderModal from '../components/ReminderModal';
 import { useNotes } from '../context/NotesContext';
-export default function Reminders() {
+export default function Reminders() { // Manages todos and scheduled reminders
   const {
     reminders,
     addReminder,
@@ -19,15 +19,15 @@ export default function Reminders() {
     });
   }, [reminders]);
   const upcomingCount = reminders.filter((r) => !r.completed).length;
-  const handleOpenCreate = () => {
+  const handleOpenCreate = () => { // Opens modal to create a new reminder
     setEditingReminder(null);
     setModalOpen(true);
   };
-  const handleOpenEdit = (reminder) => {
+  const handleOpenEdit = (reminder) => { // Opens modal prefilled with selected reminder
     setEditingReminder(reminder);
     setModalOpen(true);
   };
-  const handleSave = async (data) => {
+  const handleSave = async (data) => { // Creates or updates reminder on save
     if (editingReminder) {
       await updateReminder(editingReminder.id, data);
     } else {

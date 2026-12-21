@@ -1,4 +1,6 @@
 import pool from '../config/db.js';
+
+//fetching all trash data 
 export const getTrash = async (req, res, next) =>{
     try{
         const notesRes = await pool.query(
@@ -20,6 +22,7 @@ export const getTrash = async (req, res, next) =>{
     }
 };
 
+// restoring the trash data by the notes and todos by their id
 export const restoreItem = async(req, res, next) =>{
     try{
         const {type, id} = req.params;
@@ -44,6 +47,7 @@ export const restoreItem = async(req, res, next) =>{
     }
 };
 
+// permenantly deleting the item by id
 export const permanentDeleteItem = async(req, res, next) => {
     try{
         const {type, id} = req.params;
@@ -66,6 +70,7 @@ export const permanentDeleteItem = async(req, res, next) => {
     }
 };
 
+//removing all items from recycle bin
 export const emptyTrash = async(req, res, next) =>{
     try{
         await pool.query('delete from notes where user_id = $1 and is_deleted = true', [req.user.id]);

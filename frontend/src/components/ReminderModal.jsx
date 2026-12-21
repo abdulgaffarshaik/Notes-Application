@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BellRing, X } from 'lucide-react';
+// modal form to create or edit reminder
 export default function ReminderModal({
   isOpen,
   initialReminder = null,
@@ -26,7 +27,7 @@ export default function ReminderModal({
     }
   }, [isOpen, initialReminder, defaultTitle]);
   if (!isOpen) return null;
-  const handleSubmit = (e) => {
+  const handleSubmit = (e) => { // Validates date/time fields and saves reminder
     e.preventDefault();
     if (!title.trim()) {
       setError('Please enter a reminder title.');

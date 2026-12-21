@@ -3,7 +3,8 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import pool from '../config/db.js';
 
-const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'notespace-f019c';
+const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'notespace-f019c'; // 
+
 
 async function verifyFirebaseIdToken(idToken) {
     const parts = String(idToken || '').split('.');
@@ -50,13 +51,16 @@ async function verifyFirebaseIdToken(idToken) {
     return payload;
 }
 
-const Password_regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@!#$%&*?])[A-Za-z\d!@#$%&*?]{8,}$/;
+const Password_regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@!#$%&*?])[A-Za-z\d!@#$%&*?]{8,}$/; /*used the regex format for strong password that uses 1 captial letter, 
+1 small letter, 1 digit, 1 special symbol*/
+
+//uses the jwt for token based login which uses the secured login and the for every 7dats the token will be expired
 const generateToken = (user) => 
     jwt.sign({
         id: user.id,
         email: user.email
     }, process.env.jwt_secret_key, {expiresIn: '7d',});
-export const register = async (req, res, next) =>{
+export const register = async (req, res, next) =>{ // uses the normal register for not having google account
     try{
         const {name, email, password} = req.body;
         if(!name || !email || !password){
@@ -70,17 +74,17 @@ export const register = async (req, res, next) =>{
             });
         }
 
-        const existing = await pool.query('select id from users where email = $1', [email.trim().toLowerCase(),]);
+        const existing = await pool.query('select id from users where email = $1', [email.trim().toLowerCase(),]); // it checks whether the user is already in db or not
         if (existing.rows.length > 0){
             return res.status(409).json({
                 message: 'Email already exists please sign in'
             });
         }
 
-        const hashed = await bcrypt.hash(password, 10);
+        const hashed = await bcrypt.hash(password, 10); //it hashes the password that means it will encrypt the normal password and stores in db as hashed password
         const result = await pool.query(
             `insert into users (name, email, password) values ($1, $2, $3) 
-            returning id, name, email, (note_lock_password is not null) as has_lock_password, default_note_style, hide_completed_todos, created_at`,
+            returning id, name, email, (note_lock_password is not null) as has_lock_password, default_note_style, hide_completed_todos, created_at`, // parametarized queires
             [name.trim(), email.trim().toLowerCase(), hashed]
         );
         
@@ -92,6 +96,8 @@ export const register = async (req, res, next) =>{
         next(err);
     }
 };
+
+//login
 
 export const login = async (req, res, next) => {
     try{
@@ -118,6 +124,7 @@ export const login = async (req, res, next) => {
     }
 };
 
+//registering or loging in with the google
 export const googleAuth = async (req, res, next) => {
     try {
         const { idToken } = req.body;
@@ -166,7 +173,7 @@ export const googleAuth = async (req, res, next) => {
     }
 };
 
-export const getMe = async (req, res, next) => {
+export const getMe = async (req, res, next) => { //fetching user data 
   try {
     const userRes = await pool.query(
       "select id, name, email, avatar, auth_provider, (auth_provider is null or auth_provider != 'google') as has_password, (note_lock_password is not null) as has_lock_password, default_note_style, hide_completed_todos, created_at from users where id = $1",
@@ -192,7 +199,7 @@ export const getMe = async (req, res, next) => {
   }
 };
 
-export const updateProfile = async (req, res, next) => {
+export const updateProfile = async (req, res, next) => { // updating the user data 
   try {
     const { name, fullName, email, avatar } = req.body;
     const finalName = (fullName || name || '').trim();
@@ -229,8 +236,8 @@ export const updateProfile = async (req, res, next) => {
   }
 };
 
-
-export const updateSettings = async (req, res, next) => {
+//updating the settings in the profile
+export const updateSettings = async (req, res, next) => { 
   try {
     const { default_note_style, hide_completed_todos } = req.body;
     const current = await pool.query('select * from users where id = $1', [req.user.id]);
@@ -248,6 +255,8 @@ export const updateSettings = async (req, res, next) => {
   }
 };
 
+
+// changing password in profile which helps to secure the password
 export const changePassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
@@ -283,6 +292,7 @@ export const changePassword = async (req, res, next) => {
   }
 };
 
+// verifies the password from the db 
 export const verifyPassword = async (req, res, next) => {
   try {
     const { password } = req.body;
@@ -300,6 +310,7 @@ export const verifyPassword = async (req, res, next) => {
   }
 };
 
+// this function used to set password to lock the notebook 
 export const setLockPassword = async (req, res, next) => {
   try {
     const { lockPassword } = req.body;
@@ -319,6 +330,7 @@ export const setLockPassword = async (req, res, next) => {
   }
 };
 
+// this function used to verify th lock notebook password
 export const verifyLockPassword = async (req, res, next) => {
   try {
     const { lockPassword } = req.body;

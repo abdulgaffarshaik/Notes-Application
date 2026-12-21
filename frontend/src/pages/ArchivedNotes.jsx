@@ -5,7 +5,7 @@ import NoteCard from '../components/NoteCard';
 import PasswordModal from '../components/PasswordModal';
 import { useAuth } from '../context/AuthContext';
 import { useNotes } from '../context/NotesContext';
-export default function ArchivedNotes() {
+export default function ArchivedNotes() { // Displays archived notes with restore and delete actions
   const {
     archivedNotes,
     searchQuery,
@@ -18,7 +18,7 @@ export default function ArchivedNotes() {
   const navigate = useNavigate();
   const [permDeleteTarget, setPermDeleteTarget] = useState(null);
   const visibleNotes = filterNotesByQuery(archivedNotes);
-  const handleConfirmPermanentDelete = async (password) => {
+  const handleConfirmPermanentDelete = async (password) => { // Verifies password if needed and permanently deletes archived note
     const valid = await verifyAccountPassword(password);
     if (!valid) return false;
     if (permDeleteTarget) {

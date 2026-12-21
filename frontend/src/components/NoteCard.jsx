@@ -14,6 +14,8 @@ import {
   Unlock,
 } from 'lucide-react';
 import { formatDateOnly, formatDateTime, stripHtml } from '../utils/storage';
+
+/*Displays a single note privew with pin, favourite, lock, archive, and delete*/
 export default function NoteCard({
   note,
   viewMode = 'grid',
@@ -32,7 +34,7 @@ export default function NoteCard({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
   useEffect(() => {
-    const onOutside = (e) => {
+    const onOutside = (e) => { // Closes card action menu when clicking outside
       if (menuRef.current && !menuRef.current.contains(e.target)) {
         setMenuOpen(false);
       }
@@ -47,7 +49,7 @@ export default function NoteCard({
   const previewText = note.isLocked
     ? 'Private content hidden. Enter password to unlock and read this note.'
     : stripHtml(note.content) || 'No content yet. Click to start writing...';
-  const handleAction = (e, fn) => {
+  const handleAction = (e, fn) => { // Stops card click propagation and runs menu action
     e.stopPropagation();
     setMenuOpen(false);
     if (fn) fn(note);

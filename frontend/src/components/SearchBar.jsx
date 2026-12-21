@@ -1,5 +1,7 @@
 import React from 'react';
 import { Search, X } from 'lucide-react';
+
+//Controlled search inputs for filtering notes 
 export default function SearchBar({ value, onChange, placeholder = 'Search notes by title, content, symbols...' }) {
   return (
     <div className="search-bar">

@@ -5,7 +5,7 @@ import NoteCard from '../components/NoteCard';
 import PasswordModal from '../components/PasswordModal';
 import { useAuth } from '../context/AuthContext';
 import { useNotes } from '../context/NotesContext';
-export default function LockedNotes() {
+export default function LockedNotes() { // Password-protected vault for locked notes
   const {
     lockedNotes,
     searchQuery,
@@ -19,7 +19,7 @@ export default function LockedNotes() {
   const navigate = useNavigate();
   const [modalAction, setModalAction] = useState(null); // { type: 'open' | 'unlock' | 'delete', note }
   const visibleNotes = filterNotesByQuery(lockedNotes);
-  const handleConfirm = async (password) => {
+  const handleConfirm = async (password) => { // Verifies note password to open or unlock a locked note
     if (!modalAction?.note) return false;
     const target = modalAction.note;
     if (modalAction.type === 'open') {

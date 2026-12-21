@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { formatDateTime, getImageFromIDB } from './storage';
-function hexToRgb(hex) {
+function hexToRgb(hex) { // Converts hex color string to RGB array
   if (!hex || typeof hex !== 'string') return null;
   const clean = hex.replace('#', '').trim();
   if (clean.length === 3) {
@@ -17,7 +17,7 @@ function hexToRgb(hex) {
   }
   return null;
 }
-function parseRgbString(colorStr) {
+function parseRgbString(colorStr) {// Extracts RGB values from a CSS rgb() string
   if (!colorStr) return null;
   if (colorStr.startsWith('#')) return hexToRgb(colorStr);
   const match = colorStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
@@ -26,12 +26,12 @@ function parseRgbString(colorStr) {
   }
   return null;
 }
-function getImageFormat(dataUrl) {
+function getImageFormat(dataUrl) { // Detects image format (PNG/JPEG) from a data URL
   if (dataUrl.startsWith('data:image/png')) return 'PNG';
   if (dataUrl.startsWith('data:image/webp')) return 'WEBP';
   return 'JPEG';
 }
-function loadImageElement(src) {
+function loadImageElement(src) { // Loads an image URL into an HTMLImageElement
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
@@ -90,14 +90,14 @@ function collectStyledRuns(node, inherited = {}) {
   });
   return runs;
 }
-export async function exportNoteToPDF(note) {
+export async function exportNoteToPDF(note) { // Converts notes coontent and images into a downloadable pdf
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 48;
   const contentWidth = pageWidth - margin * 2;
   let y = 52;
-  const ensureSpace = (neededHeight) => {
+  const ensureSpace = (neededHeight) => { // Adds a new PDF page if remaining vertical space is too small
     if (y + neededHeight > pageHeight - margin) {
       doc.addPage();
       y = margin;
@@ -135,7 +135,8 @@ export async function exportNoteToPDF(note) {
   const parser = new DOMParser();
   const parsedDoc = parser.parseFromString(note.content || '', 'text/html');
   const blocks = Array.from(parsedDoc.body.children);
-  const renderRuns = (runs, startX, maxWidth, align = 'left') => {
+  const renderRuns = (runs, startX, maxWidth, align = 'left') => { 
+    // Renders styled text runs with word wrapping and alignment
     if (!runs.length) {
       y += 14;
       return;
@@ -156,6 +157,7 @@ export async function exportNoteToPDF(note) {
     const lines = [];
     let currentLine = [];
     let currentWidth = 0;
+    // Measures width of a word/token for PDF line wrapping
     const measureToken = (token) => {
       const fontStyle =
         token.bold && token.italic
@@ -226,7 +228,8 @@ export async function exportNoteToPDF(note) {
       y += lineHeight;
     });
   };
-  const renderImageElement = async (imgEl) => {
+  const renderImageElement = async (imgEl) => { 
+    // Scales and draws an embedded image into the PDF
     const rawSrc = imgEl.getAttribute('src');
     if (!rawSrc) return;
     const resolved = await getImageFromIDB(rawSrc);
@@ -252,6 +255,7 @@ export async function exportNoteToPDF(note) {
     } catch {
     }
   };
+  // Parses HTML block elements (headings, lists, paragraphs) for PDF layout
   const processBlock = async (el, prefix = '', indent = 0) => {
     const tag = el.tagName?.toLowerCase();
     if (!tag) return;

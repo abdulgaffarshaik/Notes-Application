@@ -1,5 +1,3 @@
-// LocalStorage + IndexedDB persistence layer for NoteSpace
-
 const USERS_KEY = 'notespace_users';
 const SESSION_KEY = 'notespace_session';
 const THEME_KEY = 'notespace_theme';
@@ -19,7 +17,7 @@ export const NOTE_COLORS = [
 ];
 export async function hashPassword(password) {
   const normalized = String(password ?? '');
-  if (typeof window !== 'undefined' && window.crypto?.subtle) {
+  if (typeof window !== 'undefined' && window.crypto?.subtle) { // hashes password with SHA-256 for local verification 
     const encoder = new TextEncoder();
     const data = encoder.encode(`notespace_salt::${normalized}`);
     const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
@@ -37,7 +35,7 @@ export async function verifyPasswordHash(plainPassword, storedHash) {
   const computed = await hashPassword(plainPassword);
   return computed === storedHash;
 }
-export function getSavedTheme() {
+export function getSavedTheme() { // reads saved light/dark prefernces
   return localStorage.getItem(THEME_KEY) || 'light';
 }
 export function saveTheme(theme) {
@@ -54,6 +52,8 @@ export function getUsers() {
 export function saveUsers(users) {
   localStorage.setItem(USERS_KEY, JSON.stringify(users));
 }
+
+// Loads current  user session from localstorage
 export function getSession() {
   try {
     const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
@@ -184,6 +184,7 @@ function openMediaDB() {
   });
 }
 const imageMemoryCache = new Map();
+//Convert uploaded images files into a base64 data URL
 export function readFileAsDataURL(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -193,6 +194,7 @@ export function readFileAsDataURL(file) {
   });
 }
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+// stores large notes images in IndexedDB
 export async function saveImageToIDB(file) {
   if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
     throw new Error('Unsupported file format. Please upload PNG, JPG, JPEG, or WebP images.');
@@ -267,6 +269,8 @@ export function stripHtml(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
 }
+
+// formats timestamp into readable date and time
 export function formatDateTime(isoString) {
   if (!isoString) return '—';
   const date = new Date(isoString);

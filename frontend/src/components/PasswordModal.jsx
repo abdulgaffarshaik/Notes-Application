@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, Lock, ShieldAlert, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+
+//confirmation modal for note locking, unlocking, and permanent deletion
 export default function PasswordModal({
   isOpen,
-  mode = 'verify', // 'create' | 'verify' | 'confirm-delete'
+  mode = 'verify', // 'create'  'verify'  'confirm-delete'
   title,
   description,
   confirmLabel = 'Confirm',
@@ -29,7 +31,7 @@ export default function PasswordModal({
     }
   }, [isOpen, mode]);
   if (!isOpen) return null;
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e) => { // Validates input and submits modal confirmation callback
     e.preventDefault();
     setError('');
     if (!skipAccountPassword && !password.trim()) {

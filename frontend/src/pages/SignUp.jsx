@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BookOpen, Eye, EyeOff, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-export default function SignUp() {
+export default function SignUp() { // Account registration page with validation and Google sign-up
   const { signUp, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
   const [fullName, setFullName] = useState('');
@@ -13,7 +13,7 @@ export default function SignUp() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const handleGoogleSignUp = async () => {
+  const handleGoogleSignUp = async () => { // Registers or signs in using Google account
     setError('');
     setGoogleLoading(true);
     try {
@@ -27,7 +27,7 @@ export default function SignUp() {
       setGoogleLoading(false);
     }
   };
-  const validate = () => {
+  const validate = () => { // Validates name, email, and password strength
     if (!fullName.trim() || fullName.trim().length < 2) {
       return 'Please enter your full name (at least 2 characters).';
     }
@@ -43,7 +43,7 @@ export default function SignUp() {
     }
     return '';
   };
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e) => { // Creates a new user account and redirects to dashboard
     e.preventDefault();
     const validationError = validate();
     if (validationError) {

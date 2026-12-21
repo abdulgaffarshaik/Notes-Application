@@ -9,6 +9,7 @@ import { getSavedTheme, saveTheme } from '../utils/storage';
 import { apiRequest } from '../utils/api';
 import { auth, googleProvider } from '../utils/firebase';
 const AuthContext = createContext(null);
+// Saves JWT token to localStorage or sessionStorage based on rememberMe
 function saveToken(token, rememberMe = true) {
   if (rememberMe) {
     localStorage.setItem('notespace_token', token);
@@ -18,10 +19,12 @@ function saveToken(token, rememberMe = true) {
     localStorage.removeItem('notespace_token');
   }
 }
+// Removes stored JWT token from both storages
 function clearToken() {
   localStorage.removeItem('notespace_token');
   sessionStorage.removeItem('notespace_token');
 }
+// Normalizes backend user fields for consistent frontend use
 function normalizeUser(u) {
   if (!u) return null;
   return {
@@ -33,7 +36,7 @@ function normalizeUser(u) {
     createdAt: u.createdAt || u.created_at || new Date().toISOString(),
   };
 }
-export function AuthProvider({ children }) {
+export function AuthProvider({ children }) { //manages the user session, login or signup, googleAuth, password reset and theme state
   const [user, setUser] = useState(null);
   const [theme, setTheme] = useState(() => getSavedTheme());
   const [loading, setLoading] = useState(true);
@@ -43,6 +46,7 @@ export function AuthProvider({ children }) {
   }, [theme]);
   useEffect(() => {
     let active = true;
+    // Restores logged-in user on app load using saved token
     async function initAuth() {
       const token =
         localStorage.getItem('notespace_token') ||
@@ -66,6 +70,7 @@ export function AuthProvider({ children }) {
       active = false;
     };
   }, []);
+  // Registers a new user and saves session token
   const signUp = async ({ fullName, email, password }) => {
     const cleanEmail = email.trim().toLowerCase();
     const data = await apiRequest('/auth/register', {
@@ -80,6 +85,7 @@ export function AuthProvider({ children }) {
     createUserWithEmailAndPassword(auth, cleanEmail, password).catch(() => {});
     return normalizeUser(data.user);
   };
+  // Logs in user with email/password and stores token
   const signIn = async ({ email, password, rememberMe = true }) => {
     const cleanEmail = email.trim().toLowerCase();
     try {
@@ -111,6 +117,7 @@ export function AuthProvider({ children }) {
       }
     }
   };
+  // Authenticates with Firebase Google popup and syncs with backend
   const signInWithGoogle = async () => {
     const result = await signInWithPopup(auth, googleProvider);
     const idToken = await result.user.getIdToken();
@@ -123,9 +130,11 @@ export function AuthProvider({ children }) {
     setUser(sessionUser);
     return sessionUser;
   };
+  // Sends Firebase password reset email to the given address
   const sendPasswordResetOtp = async (email) => {
     await sendPasswordResetEmail(auth, email.trim().toLowerCase());
   };
+  // Placeholder/demo handler for password reset flow
   const resetPasswordDemo = async ({ email, otp, newPassword }) => {
     return apiRequest('/auth/reset-password', {
       method: 'POST',
@@ -136,6 +145,7 @@ export function AuthProvider({ children }) {
       }),
     });
   };
+  // Updates user name, email, and avatar on the backend
   const updateProfile = async ({ fullName, email, avatar }) => {
     if (!user) return;
     const data = await apiRequest('/auth/profile', {
@@ -149,6 +159,7 @@ export function AuthProvider({ children }) {
     });
     setUser(normalizeUser(data.user || { ...user, fullName, email, avatar }));
   };
+  // Updates or sets the user's account password
   const changePassword = async ({ currentPassword, newPassword }) => {
     await apiRequest('/auth/change-password', {
       method: 'PUT',
@@ -156,6 +167,7 @@ export function AuthProvider({ children }) {
     });
     setUser((prev) => (prev ? { ...prev, hasPassword: true } : prev));
   };
+  // Verifies account password before sensitive actions
   const verifyAccountPassword = async (password) => {
     if (user?.hasPassword === false) {
       return true;
@@ -170,10 +182,12 @@ export function AuthProvider({ children }) {
       return false;
     }
   };
+  // Clears user session and token
   const logout = () => {
     clearToken();
     setUser(null);
   };
+  // Switches between light and dark mode
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   };
@@ -199,7 +213,7 @@ export function AuthProvider({ children }) {
     </AuthContext.Provider>
   );
 }
-export function useAuth() {
+export function useAuth() { // Hook to access auth context inside components
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
   return ctx;

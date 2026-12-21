@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BookOpen, Eye, EyeOff, KeyRound, LogIn, Sparkles, X } from 'lucide-react';
+import { BookOpen, Eye, EyeOff, KeyRound, LogIn, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getRememberedEmail, setRememberedEmail } from '../utils/storage';
 export default function SignIn() {
-  const { signIn, signInWithGoogle, sendPasswordResetOtp, resetPasswordDemo } = useAuth();
+  // Sign-in page with email/password, Google login, and password reset
+  const { signIn, signInWithGoogle, sendPasswordResetOtp } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState(() => location.state?.email || getRememberedEmail());
@@ -16,13 +17,11 @@ export default function SignIn() {
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
-  const [resetStep, setResetStep] = useState(1);
   const [resetEmail, setResetEmail] = useState('');
-  const [resetOtp, setResetOtp] = useState('');
-  const [resetNewPwd, setResetNewPwd] = useState('');
   const [resetSending, setResetSending] = useState(false);
   const [resetError, setResetError] = useState('');
   const [resetSuccess, setResetSuccess] = useState('');
+  // Submits login credentials and navigates to dashboard
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -41,11 +40,7 @@ export default function SignIn() {
       setSubmitting(false);
     }
   };
-  const handleFillDemo = () => {
-    setEmail('demo@notespace.app');
-    setPassword('Demo@1234');
-    setError('');
-  };
+  // Triggers Google sign-in and redirects on success
   const handleGoogleSignIn = async () => {
     setError('');
     setGoogleLoading(true);
@@ -60,6 +55,7 @@ export default function SignIn() {
       setGoogleLoading(false);
     }
   };
+  // Sends password reset email via Firebase
   const handleSendOtp = async (e) => {
     e.preventDefault();
     setResetError('');
@@ -74,32 +70,6 @@ export default function SignIn() {
       setResetSuccess('Password reset link sent! Check your email inbox (or Spam folder).');
     } catch (err) {
       setResetError(err.message || 'Could not send password reset email.');
-    } finally {
-      setResetSending(false);
-    }
-  };
-  const handleResetPassword = async (e) => {
-    e.preventDefault();
-    setResetError('');
-    setResetSuccess('');
-    if (!/^\d{6}$/.test(resetOtp.trim())) {
-      setResetError('Please enter the 6-digit verification code sent to your email.');
-      return;
-    }
-    if (resetNewPwd.length < 8) {
-      setResetError('New password must be at least 8 characters.');
-      return;
-    }
-    setResetSending(true);
-    try {
-      await resetPasswordDemo({ email: resetEmail, otp: resetOtp, newPassword: resetNewPwd });
-      setResetSuccess('Password updated! You can now sign in with your new password.');
-      setEmail(resetEmail.trim());
-      setPassword('');
-      setResetOtp('');
-      setResetNewPwd('');
-    } catch (err) {
-      setResetError(err.message || 'Could not reset password.');
     } finally {
       setResetSending(false);
     }
@@ -165,9 +135,6 @@ export default function SignIn() {
               className="text-link-btn"
               onClick={() => {
                 setResetEmail(email || '');
-                setResetOtp('');
-                setResetNewPwd('');
-                setResetStep(1);
                 setResetError('');
                 setResetSuccess('');
                 setForgotOpen(true);
