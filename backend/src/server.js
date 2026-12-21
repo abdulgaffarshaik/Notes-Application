@@ -11,7 +11,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const port = process.env.PORT || process.env.port || 5000;
-const startServer = async () => {
+const startServer = async () => { //verify DB Connecton, apply schema migrations and start the http server
     try{
         await pool.query('select 1');
         console.log('connected to db');

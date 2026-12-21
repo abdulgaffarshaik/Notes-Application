@@ -1,5 +1,6 @@
 import pool from '../config/db.js';
 
+// fetching the reminders 
 export const getTodos = async (req, res, next) => {
     try {
         const result = await pool.query(
@@ -12,6 +13,8 @@ export const getTodos = async (req, res, next) => {
         next(err);
     }
 };
+
+// creating a new reminder
 
 export const createTodo = async (req, res, next) => {
     try{
@@ -34,6 +37,7 @@ export const createTodo = async (req, res, next) => {
     }
 };
 
+//updating the reminder by id and req payload
 export const updateTodo = async(req, res, next) =>{
     try{
         const {id} = req.params;
@@ -61,6 +65,7 @@ export const updateTodo = async(req, res, next) =>{
     }
 };
 
+// deleting the reminder by using id
 export const deleteTodo = async (req, res, next) => {
     try{
         const {id} = req.params;

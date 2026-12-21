@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS users (
     note_lock_password TEXT DEFAULT NULL,
     default_note_style VARCHAR(50) DEFAULT 'default',
     hide_completed_todos BOOLEAN DEFAULT FALSE,
+    auth_provider VARCHAR(30) DEFAULT 'local',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -21,6 +22,8 @@ CREATE TABLE IF NOT EXISTS notes (
     content TEXT DEFAULT '',
     color VARCHAR(30) DEFAULT '#FFFFFF',
     is_pinned BOOLEAN DEFAULT FALSE,
+    is_favorite BOOLEAN DEFAULT FALSE,
+    category VARCHAR(60) DEFAULT 'General',
     is_archived BOOLEAN DEFAULT FALSE,
     is_locked BOOLEAN DEFAULT FALSE,
     lock_password_hash TEXT DEFAULT NULL,
@@ -40,10 +43,17 @@ CREATE TABLE IF NOT EXISTS todos (
     task_text TEXT NOT NULL,
     is_completed BOOLEAN DEFAULT FALSE,
     reminder_at TIMESTAMP WITH TIME ZONE DEFAULT NULL,
+    repeat_type VARCHAR(50) DEFAULT 'once',
     is_deleted BOOLEAN DEFAULT FALSE,
     deleted_at TIMESTAMP WITH TIME ZONE DEFAULT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE todos ADD COLUMN IF NOT EXISTS repeat_type VARCHAR(50) DEFAULT 'once';
+ALTER TABLE todos ALTER COLUMN reminder_at TYPE TIMESTAMP WITH TIME ZONE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_provider VARCHAR(30) DEFAULT 'local';
+ALTER TABLE notes ADD COLUMN IF NOT EXISTS is_favorite BOOLEAN DEFAULT FALSE;
+ALTER TABLE notes ADD COLUMN IF NOT EXISTS category VARCHAR(60) DEFAULT 'General';
 
 -- indexing for faster fetch
 CREATE INDEX IF NOT EXISTS idx_notes_user_id ON notes(user_id);
