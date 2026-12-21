@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
+import nodemailer from 'nodemailer';
 import pool from '../config/db.js';
 
 const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'notespace-f019c';
@@ -192,11 +193,79 @@ export const getMe = async (req, res, next) => {
   }
 };
 
+export const forgotPassword = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail) {
+      return res.status(400).json({ message: 'Email address is required.' });
+    }
+
+    const existing = await pool.query('SELECT id, name FROM users WHERE email = $1', [cleanEmail]);
+    if (existing.rows.length === 0) {
+      return res.status(404).json({ message: 'No registered account found for that email.' });
+    }
+
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    await pool.query(
+      'UPDATE users SET reset_otp = $1, reset_otp_expires = $2 WHERE id = $3',
+      [otpHash, expiresAt, existing.rows[0].id]
+    );
+
+    const smtpUser = process.env.SMTP_USER;
+    const smtpPass = process.env.SMTP_PASS;
+    if (!smtpUser || !smtpPass) {
+      return res.status(500).json({
+        message: 'Email service is not configured on the server (missing SMTP_USER / SMTP_PASS).',
+      });
+    }
+
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: smtpUser,
+        pass: smtpPass,
+      },
+    });
+
+    await transporter.sendMail({
+      from: `"NoteSpace" <${smtpUser}>`,
+      to: cleanEmail,
+      subject: 'NoteSpace Password Reset Code',
+      text: `Hi ${existing.rows[0].name || 'there'},\n\nYour 6-digit password reset code is: ${otp}\n\nThis code will expire in 10 minutes.\n\nIf you did not request this, please ignore this email.`,
+      html: `
+        <div style="font-family: Inter, Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px;">
+          <h2 style="margin: 0 0 12px; color: #15803d;">NoteSpace Password Reset</h2>
+          <p style="color: #374151; font-size: 14px;">Hi ${existing.rows[0].name || 'there'},</p>
+          <p style="color: #374151; font-size: 14px;">Use the 6-digit verification code below to reset your password:</p>
+          <div style="margin: 20px 0; padding: 14px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; text-align: center; font-size: 28px; font-weight: 700; letter-spacing: 6px; color: #15803d;">
+            ${otp}
+          </div>
+          <p style="color: #6b7280; font-size: 12px;">This code expires in 10 minutes. If you didn't request this, you can safely ignore this email.</p>
+        </div>
+      `,
+    });
+
+    res.json({ message: '6-digit verification code sent to your email.' });
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const resetPassword = async (req, res, next) => {
   try {
-    const { email, newPassword } = req.body;
-    if (!email || !newPassword) {
-      return res.status(400).json({ message: 'Email and new password are required' });
+    const { email, otp, newPassword } = req.body;
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanOtp = String(otp || '').trim();
+
+    if (!cleanEmail || !cleanOtp || !newPassword) {
+      return res.status(400).json({ message: 'Email, 6-digit code, and new password are required.' });
+    }
+    if (!/^\d{6}$/.test(cleanOtp)) {
+      return res.status(400).json({ message: 'Please enter a valid 6-digit verification code.' });
     }
     if (!Password_regex.test(newPassword)) {
       return res.status(400).json({
@@ -204,20 +273,32 @@ export const resetPassword = async (req, res, next) => {
       });
     }
 
-    const existing = await pool.query('SELECT id FROM users WHERE email = $1', [
-      email.trim().toLowerCase(),
-    ]);
+    const existing = await pool.query(
+      'SELECT id, reset_otp, reset_otp_expires FROM users WHERE email = $1',
+      [cleanEmail]
+    );
     if (existing.rows.length === 0) {
       return res.status(404).json({ message: 'No registered account found for that email.' });
     }
 
-    const hashed = await bcrypt.hash(newPassword, 10);
-    await pool.query('UPDATE users SET password = $1 WHERE id = $2', [
-      hashed,
-      existing.rows[0].id,
-    ]);
+    const user = existing.rows[0];
+    const otpHash = crypto.createHash('sha256').update(cleanOtp).digest('hex');
+    if (
+      !user.reset_otp ||
+      user.reset_otp !== otpHash ||
+      !user.reset_otp_expires ||
+      new Date(user.reset_otp_expires).getTime() < Date.now()
+    ) {
+      return res.status(400).json({ message: 'Invalid or expired 6-digit code.' });
+    }
 
-    res.json({ message: 'Password updated successfully' });
+    const hashed = await bcrypt.hash(newPassword, 10);
+    await pool.query(
+      "UPDATE users SET password = $1, auth_provider = 'local', reset_otp = NULL, reset_otp_expires = NULL WHERE id = $2",
+      [hashed, user.id]
+    );
+
+    res.json({ message: 'Password updated successfully! You can now sign in.' });
   } catch (err) {
     next(err);
   }

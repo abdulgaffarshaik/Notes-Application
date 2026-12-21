@@ -4,7 +4,7 @@ import { BookOpen, Eye, EyeOff, KeyRound, LogIn, Sparkles, X } from 'lucide-reac
 import { useAuth } from '../context/AuthContext';
 import { getRememberedEmail, setRememberedEmail } from '../utils/storage';
 export default function SignIn() {
-  const { signIn, signInWithGoogle, resetPasswordDemo } = useAuth();
+  const { signIn, signInWithGoogle, sendPasswordResetOtp, resetPasswordDemo } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState(() => location.state?.email || getRememberedEmail());
@@ -16,8 +16,11 @@ export default function SignIn() {
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
+  const [resetStep, setResetStep] = useState(1);
   const [resetEmail, setResetEmail] = useState('');
+  const [resetOtp, setResetOtp] = useState('');
   const [resetNewPwd, setResetNewPwd] = useState('');
+  const [resetSending, setResetSending] = useState(false);
   const [resetError, setResetError] = useState('');
   const [resetSuccess, setResetSuccess] = useState('');
   const handleSubmit = async (e) => {
@@ -57,7 +60,7 @@ export default function SignIn() {
       setGoogleLoading(false);
     }
   };
-  const handleResetPassword = async (e) => {
+  const handleSendOtp = async (e) => {
     e.preventDefault();
     setResetError('');
     setResetSuccess('');
@@ -65,17 +68,40 @@ export default function SignIn() {
       setResetError('Please enter your registered email.');
       return;
     }
-    if (resetNewPwd.length < 6) {
-      setResetError('New password must be at least 6 characters.');
+    setResetSending(true);
+    try {
+      await sendPasswordResetOtp(resetEmail);
+      setResetSuccess('Password reset link sent! Check your email inbox (or Spam folder).');
+    } catch (err) {
+      setResetError(err.message || 'Could not send password reset email.');
+    } finally {
+      setResetSending(false);
+    }
+  };
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    setResetError('');
+    setResetSuccess('');
+    if (!/^\d{6}$/.test(resetOtp.trim())) {
+      setResetError('Please enter the 6-digit verification code sent to your email.');
       return;
     }
+    if (resetNewPwd.length < 8) {
+      setResetError('New password must be at least 8 characters.');
+      return;
+    }
+    setResetSending(true);
     try {
-      await resetPasswordDemo({ email: resetEmail, newPassword: resetNewPwd });
+      await resetPasswordDemo({ email: resetEmail, otp: resetOtp, newPassword: resetNewPwd });
       setResetSuccess('Password updated! You can now sign in with your new password.');
       setEmail(resetEmail.trim());
       setPassword('');
+      setResetOtp('');
+      setResetNewPwd('');
     } catch (err) {
       setResetError(err.message || 'Could not reset password.');
+    } finally {
+      setResetSending(false);
     }
   };
   return (
@@ -139,7 +165,9 @@ export default function SignIn() {
               className="text-link-btn"
               onClick={() => {
                 setResetEmail(email || '');
+                setResetOtp('');
                 setResetNewPwd('');
+                setResetStep(1);
                 setResetError('');
                 setResetSuccess('');
                 setForgotOpen(true);
@@ -182,8 +210,10 @@ export default function SignIn() {
                   <KeyRound size={20} />
                 </span>
                 <div>
-                  <h3>Reset Demo Password</h3>
-                  <p className="modal-desc">Update your local demo account password directly.</p>
+                  <h3>Reset Password</h3>
+                  <p className="modal-desc">
+                    Enter your email address to receive a password reset link.
+                  </p>
                 </div>
               </div>
               <button
@@ -194,7 +224,7 @@ export default function SignIn() {
                 <X size={18} />
               </button>
             </div>
-            <form onSubmit={handleResetPassword} className="modal-form">
+            <form onSubmit={handleSendOtp} className="modal-form">
               {resetError && <div className="form-alert form-alert--error">{resetError}</div>}
               {resetSuccess && <div className="form-alert form-alert--success">{resetSuccess}</div>}
               <div className="form-group">
@@ -204,23 +234,15 @@ export default function SignIn() {
                   type="email"
                   value={resetEmail}
                   onChange={(e) => setResetEmail(e.target.value)}
-                  placeholder="you@example.com"/>
-              </div>
-              <div className="form-group">
-                <label htmlFor="reset-new-password">New Password</label>
-                <input
-                  id="reset-new-password"
-                  type="password"
-                  value={resetNewPwd}
-                  onChange={(e) => setResetNewPwd(e.target.value)}
-                  placeholder="At least 6 characters"/>
+                  placeholder="you@example.com"
+                />
               </div>
               <div className="modal-actions">
                 <button type="button" className="btn btn-ghost" onClick={() => setForgotOpen(false)}>
                   Close
                 </button>
-                <button type="submit" className="btn btn-primary">
-                  Update Password
+                <button type="submit" className="btn btn-primary" disabled={resetSending}>
+                  {resetSending ? 'Sending...' : 'Send Reset Link'}
                 </button>
               </div>
             </form>

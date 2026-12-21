@@ -1,5 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { signInWithPopup } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+} from 'firebase/auth';
 import { getSavedTheme, saveTheme } from '../utils/storage';
 import { apiRequest } from '../utils/api';
 import { auth, googleProvider } from '../utils/firebase';
@@ -62,29 +67,49 @@ export function AuthProvider({ children }) {
     };
   }, []);
   const signUp = async ({ fullName, email, password }) => {
+    const cleanEmail = email.trim().toLowerCase();
     const data = await apiRequest('/auth/register', {
       method: 'POST',
       body: JSON.stringify({
         name: fullName.trim(),
         fullName: fullName.trim(),
-        email: email.trim().toLowerCase(),
+        email: cleanEmail,
         password,
       }),
     });
+    createUserWithEmailAndPassword(auth, cleanEmail, password).catch(() => {});
     return normalizeUser(data.user);
   };
   const signIn = async ({ email, password, rememberMe = true }) => {
-    const data = await apiRequest('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({
-        email: email.trim().toLowerCase(),
-        password,
-      }),
-    });
-    saveToken(data.token, rememberMe);
-    const sessionUser = normalizeUser(data.user);
-    setUser(sessionUser);
-    return sessionUser;
+    const cleanEmail = email.trim().toLowerCase();
+    try {
+      const data = await apiRequest('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: cleanEmail,
+          password,
+        }),
+      });
+      saveToken(data.token, rememberMe);
+      const sessionUser = normalizeUser(data.user);
+      setUser(sessionUser);
+      return sessionUser;
+    } catch (backendErr) {
+      try {
+        const fbResult = await signInWithEmailAndPassword(auth, cleanEmail, password);
+        const idToken = await fbResult.user.getIdToken();
+        const data = await apiRequest('/auth/google', {
+          method: 'POST',
+          body: JSON.stringify({ idToken }),
+        });
+        saveToken(data.token, rememberMe);
+        const sessionUser = normalizeUser(data.user);
+        setUser(sessionUser);
+        return sessionUser;
+      } catch {
+        throw backendErr;
+      }
+    }
   };
   const signInWithGoogle = async () => {
     const result = await signInWithPopup(auth, googleProvider);
@@ -98,10 +123,17 @@ export function AuthProvider({ children }) {
     setUser(sessionUser);
     return sessionUser;
   };
-  const resetPasswordDemo = async ({ email, newPassword }) => {
-    await apiRequest('/auth/reset-password', {
+  const sendPasswordResetOtp = async (email) => {
+    await sendPasswordResetEmail(auth, email.trim().toLowerCase());
+  };
+  const resetPasswordDemo = async ({ email, otp, newPassword }) => {
+    return apiRequest('/auth/reset-password', {
       method: 'POST',
-      body: JSON.stringify({ email: email.trim().toLowerCase(), newPassword }),
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        otp: String(otp || '').trim(),
+        newPassword,
+      }),
     });
   };
   const updateProfile = async ({ fullName, email, avatar }) => {
@@ -154,6 +186,7 @@ export function AuthProvider({ children }) {
         signUp,
         signIn,
         signInWithGoogle,
+        sendPasswordResetOtp,
         resetPasswordDemo,
         updateProfile,
         changePassword,
