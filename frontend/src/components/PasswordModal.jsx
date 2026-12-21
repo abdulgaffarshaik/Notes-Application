@@ -70,7 +70,11 @@ export default function PasswordModal({
             </span>
             <div>
               <h3>{title}</h3>
-              {description && <p className="modal-desc">{description}</p>}
+              {skipAccountPassword ? (
+                <p className="modal-desc">Are you sure you want to continue?</p>
+              ) : (
+                description && <p className="modal-desc">{description}</p>
+              )}
             </div>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close modal">
@@ -124,7 +128,7 @@ export default function PasswordModal({
               />
             </div>
           )}
-          {helperText && <p className="modal-helper">{helperText}</p>}
+          {!skipAccountPassword && helperText && <p className="modal-helper">{helperText}</p>}
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={onClose}>
               Cancel
