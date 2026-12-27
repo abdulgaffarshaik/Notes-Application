@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { KeyRound, LogOut, Moon, Settings, Sun, User } from 'lucide-react';
+import { KeyRound, LogOut, Moon, Settings, ShieldCheck, Sun, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 //user avatar dropdown with quick links to profile and logout
 export default function ProfileDropdown() {
@@ -49,6 +49,12 @@ export default function ProfileDropdown() {
             <div className="dropdown-user-email">{user?.email}</div>
           </div>
           <div className="dropdown-divider" />
+          {user?.role === 'admin' && (
+            <button type="button" className="dropdown-item" onClick={() => go('/admin')}>
+              <ShieldCheck size={16} />
+              <span>Admin Portal</span>
+            </button>
+          )}
           <button type="button" className="dropdown-item" onClick={() => go('/dashboard/profile')}>
             <User size={16} />
             <span>My Profile</span>

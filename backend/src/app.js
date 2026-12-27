@@ -5,6 +5,7 @@ import authRoutes from './routes/auth_routes.js';
 import noteRoutes from './routes/notes_routes.js';
 import todoRoutes from './routes/todos_routes.js';
 import trashRoutes from './routes/trash_routes.js';
+import adminRoutes from './routes/admin_routes.js';
 
 const app = express();
 
@@ -24,6 +25,7 @@ app.use('/api/notes', noteRoutes); //mount auth features from the notes_route mo
 
 app.use('/api/todos', todoRoutes); //mount auth features from the todos_route module
 app.use('/api/trash', trashRoutes); //mount auth features from the trash_route module
+app.use('/api/admin', adminRoutes); //mount RBAC admin endpoints
 
 app.get('/api/health', (req, res)=>{
     res.json({status: 'ok'});

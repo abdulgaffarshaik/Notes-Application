@@ -58,7 +58,8 @@ const Password_regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@!#$%&*?])[A-Za-z\d
 const generateToken = (user) => 
     jwt.sign({
         id: user.id,
-        email: user.email
+        email: user.email,
+        role: user.role || 'user',
     }, process.env.jwt_secret_key, {expiresIn: '7d',});
 export const register = async (req, res, next) =>{ // uses the normal register for not having google account
     try{
@@ -84,7 +85,7 @@ export const register = async (req, res, next) =>{ // uses the normal register f
         const hashed = await bcrypt.hash(password, 10); //it hashes the password that means it will encrypt the normal password and stores in db as hashed password
         const result = await pool.query(
             `insert into users (name, email, password) values ($1, $2, $3) 
-            returning id, name, email, (note_lock_password is not null) as has_lock_password, default_note_style, hide_completed_todos, created_at`, // parametarized queires
+            returning id, name, email, role, (note_lock_password is not null) as has_lock_password, default_note_style, hide_completed_todos, created_at`, // parametarized queires
             [name.trim(), email.trim().toLowerCase(), hashed]
         );
         
@@ -101,7 +102,7 @@ export const register = async (req, res, next) =>{ // uses the normal register f
 
 export const login = async (req, res, next) => {
     try{
-        const{email, password} = req.body;
+        const{email, password, loginType} = req.body;
         if(!email || !password){
             return res.status(400).json({message: 'Email and password required'});
         }
@@ -113,7 +114,13 @@ export const login = async (req, res, next) => {
                 message: 'invalid email or password'
             });
         }
+        if (loginType === 'admin' && user.role !== 'admin') {
+            return res.status(403).json({
+                message: 'Access denied. Admin account required.'
+            });
+        }
         const {password: _, note_lock_password, ...safeUser} = user;
+        safeUser.role = user.role || 'user';
         safeUser.has_lock_password = Boolean(note_lock_password);
         safeUser.has_password = user.auth_provider !== 'google';
 
@@ -149,7 +156,7 @@ export const googleAuth = async (req, res, next) => {
             const hashed = await bcrypt.hash(randomSecret, 10);
             const inserted = await pool.query(
                 `insert into users (name, email, password, avatar, auth_provider) values ($1, $2, $3, $4, 'google')
-                returning id, name, email, avatar, auth_provider, (auth_provider != 'google') as has_password, (note_lock_password is not null) as has_lock_password, default_note_style, hide_completed_todos, created_at`,
+                returning id, name, email, avatar, role, auth_provider, (auth_provider != 'google') as has_password, (note_lock_password is not null) as has_lock_password, default_note_style, hide_completed_todos, created_at`,
                 [displayName, email, hashed, avatar]
             );
             user = inserted.rows[0];
@@ -159,6 +166,7 @@ export const googleAuth = async (req, res, next) => {
                 user.avatar = avatar;
             }
             const { password: _, note_lock_password, ...safeUser } = user;
+            safeUser.role = user.role || 'user';
             safeUser.has_lock_password = Boolean(note_lock_password);
             safeUser.has_password = user.auth_provider !== 'google';
             user = safeUser;
@@ -176,7 +184,7 @@ export const googleAuth = async (req, res, next) => {
 export const getMe = async (req, res, next) => { //fetching user data 
   try {
     const userRes = await pool.query(
-      "select id, name, email, avatar, auth_provider, (auth_provider is null or auth_provider != 'google') as has_password, (note_lock_password is not null) as has_lock_password, default_note_style, hide_completed_todos, created_at from users where id = $1",
+      "select id, name, email, avatar, role, auth_provider, (auth_provider is null or auth_provider != 'google') as has_password, (note_lock_password is not null) as has_lock_password, default_note_style, hide_completed_todos, created_at from users where id = $1",
       [req.user.id]
     );
     const notesCountRes = await pool.query(

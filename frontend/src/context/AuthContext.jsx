@@ -32,6 +32,7 @@ function normalizeUser(u) {
     fullName: u.fullName || u.name || 'User',
     email: u.email,
     avatar: u.avatar || '',
+    role: u.role || 'user',
     hasPassword: u.has_password !== undefined ? Boolean(u.has_password) : u.auth_provider !== 'google',
     createdAt: u.createdAt || u.created_at || new Date().toISOString(),
   };
@@ -86,7 +87,7 @@ export function AuthProvider({ children }) { //manages the user session, login o
     return normalizeUser(data.user);
   };
   // Logs in user with email/password and stores token
-  const signIn = async ({ email, password, rememberMe = true }) => {
+  const signIn = async ({ email, password, rememberMe = true, loginType = 'user' }) => {
     const cleanEmail = email.trim().toLowerCase();
     try {
       const data = await apiRequest('/auth/login', {
@@ -94,6 +95,7 @@ export function AuthProvider({ children }) { //manages the user session, login o
         body: JSON.stringify({
           email: cleanEmail,
           password,
+          loginType,
         }),
       });
       saveToken(data.token, rememberMe);
@@ -101,6 +103,9 @@ export function AuthProvider({ children }) { //manages the user session, login o
       setUser(sessionUser);
       return sessionUser;
     } catch (backendErr) {
+      if (loginType === 'admin') {
+        throw backendErr;
+      }
       try {
         const fbResult = await signInWithEmailAndPassword(auth, cleanEmail, password);
         const idToken = await fbResult.user.getIdToken();

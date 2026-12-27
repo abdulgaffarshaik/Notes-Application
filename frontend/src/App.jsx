@@ -23,6 +23,7 @@ import RecycleBin from './pages/RecycleBin';
 import LockedNotes from './pages/LockedNotes';
 import Reminders from './pages/Reminders';
 import Profile from './pages/Profile';
+import AdminDashboard from './pages/AdminDashboard';
 
 function ProtectedRoute({ children }) { // Redirects unauthenticated users to sign-in
   const { user, loading } = useAuth();
@@ -48,7 +49,22 @@ function PublicOnlyRoute({ children }) { // Redirects logged-in users away from 
       </div>
     );
   }
-  if (user) return <Navigate to="/dashboard" replace />;
+  if (user) return <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} replace />;
+  return children;
+}
+
+function AdminRoute({ children }) { // Restricts admin portal to users with admin role
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="page-loader">
+        <div className="loader-spinner" />
+        <span>Loading NoteSpace...</span>
+      </div>
+    );
+  }
+  if (!user) return <Navigate to="/signin?role=admin" replace />;
+  if (user.role !== 'admin') return <Navigate to="/dashboard" replace />;
   return children;
 }
 // Loads an existing note by route id or redirects if missing/locked
@@ -128,6 +144,15 @@ export default function App() { //Main app routes and Auth and notes context pro
                 <PublicOnlyRoute>
                   <SignUp />
                 </PublicOnlyRoute>
+              }
+            />
+
+            <Route
+              path="/admin"
+              element={
+                <AdminRoute>
+                  <AdminDashboard />
+                </AdminRoute>
               }
             />
 

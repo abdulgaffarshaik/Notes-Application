@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Archive,
@@ -7,6 +7,7 @@ import {
   BookOpen,
   Calendar,
   CheckCircle2,
+  ChevronDown,
   Circle,
   Clock,
   FileDown,
@@ -15,7 +16,9 @@ import {
   Plus,
   RotateCcw,
   Search,
+  ShieldCheck,
   Trash2,
+  User,
 } from 'lucide-react';
 import './Landing.css';
 
@@ -35,6 +38,18 @@ export default function Landing() {
     { id: 3, text: 'Water the plants', time: 'Completed', done: true },
   ]);
   const [trashVisible, setTrashVisible] = useState(true);
+  const [loginMenuOpen, setLoginMenuOpen] = useState(false);
+  const loginMenuRef = useRef(null);
+
+  useEffect(() => {
+    const onOutside = (e) => {
+      if (loginMenuRef.current && !loginMenuRef.current.contains(e.target)) {
+        setLoginMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, []);
 // Toggles interactive demo todo checkbox on landing preview
   const toggleTodo = (id) => {
     setTodos((prev) =>
@@ -61,9 +76,37 @@ export default function Landing() {
           </nav>
 
           <div className="ns-actions">
-            <Link to="/signin" className="ns-btn-ghost">
-              Sign In
-            </Link>
+            <div className="ns-login-dropdown" ref={loginMenuRef}>
+              <button
+                type="button"
+                className="ns-btn-ghost ns-btn-dropdown"
+                onClick={() => setLoginMenuOpen((v) => !v)}
+                aria-expanded={loginMenuOpen}
+              >
+                <span>Sign In</span>
+                <ChevronDown size={14} />
+              </button>
+              {loginMenuOpen && (
+                <div className="ns-login-menu">
+                  <Link
+                    to="/signin?role=user"
+                    className="ns-login-menu-item"
+                    onClick={() => setLoginMenuOpen(false)}
+                  >
+                    <User size={15} />
+                    <span>User Login</span>
+                  </Link>
+                  <Link
+                    to="/signin?role=admin"
+                    className="ns-login-menu-item"
+                    onClick={() => setLoginMenuOpen(false)}
+                  >
+                    <ShieldCheck size={15} />
+                    <span>Admin Login</span>
+                  </Link>
+                </div>
+              )}
+            </div>
             <Link to="/signup" className="ns-btn-primary">
               <span>Open App</span>
               <ArrowRight size={15} />
