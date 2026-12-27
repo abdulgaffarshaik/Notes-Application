@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import pool from '../config/db.js';
 
 const protect = (req, res, next) => {
     try{
@@ -17,6 +18,23 @@ const protect = (req, res, next) => {
         return res.status(401).json({
             message: 'Invalid pr expired token'
         });
+    }
+};
+
+export const requireAdmin = async (req, res, next) => {
+    try {
+        if (!req.user?.id) {
+            return res.status(401).json({ message: 'Not authorized' });
+        }
+        const result = await pool.query('SELECT role FROM users WHERE id = $1', [req.user.id]);
+        const dbRole = result.rows[0]?.role;
+        if (dbRole !== 'admin') {
+            return res.status(403).json({ message: 'Access denied. Admin privileges required.' });
+        }
+        req.user.role = 'admin';
+        next();
+    } catch (err) {
+        next(err);
     }
 };
 
