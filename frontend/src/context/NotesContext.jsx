@@ -2,7 +2,9 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { useAuth } from './AuthContext';
 import { hashPassword, stripHtml, verifyPasswordHash } from '../utils/storage';
 import { apiRequest } from '../utils/api';
+
 const NotesContext = createContext(null);
+
 function mapBackendNote(n) {
   let status = 'active';
   if (n.is_deleted) status = 'deleted';
@@ -14,6 +16,7 @@ function mapBackendNote(n) {
     color: n.color || '#FFFFFF',
     status,
     isPinned: Boolean(n.is_pinned),
+    isFavorite: Boolean(n.is_favorite),
     isLocked: Boolean(n.is_locked),
     lockPasswordHash: n.lock_password_hash || null,
     createdAt: n.created_at,
@@ -22,6 +25,7 @@ function mapBackendNote(n) {
     deletedAt: n.deleted_at || null,
   };
 }
+
 function mapBackendTodoToReminder(t) {
   let date = '';
   let time = '';
@@ -46,12 +50,14 @@ function mapBackendTodoToReminder(t) {
     deletedAt: t.deleted_at || null,
   };
 }
+
 export function NotesProvider({ children }) {
   const { user } = useAuth();
   const [notes, setNotes] = useState([]);
   const [reminders, setReminders] = useState([]);
   const [deletedTodos, setDeletedTodos] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
+
   const fetchAllData = useCallback(async () => {
     if (!user?.id) {
       setNotes([]);
@@ -76,14 +82,17 @@ export function NotesProvider({ children }) {
       const uniqueMap = new Map();
       combinedNotes.forEach((n) => uniqueMap.set(n.id, mapBackendNote(n)));
       setNotes(Array.from(uniqueMap.values()));
+
       const todosList = Array.isArray(todosRes) ? todosRes : todosRes.todos || [];
       setReminders(todosList.map(mapBackendTodoToReminder));
+
       const trashedTodosList = trashRes.todos || [];
       setDeletedTodos(trashedTodosList.map(mapBackendTodoToReminder));
     } catch (err) {
       console.error('Failed to sync with backend:', err);
     }
   }, [user?.id]);
+
   useEffect(() => {
     if (!user?.id) {
       setNotes([]);
@@ -94,6 +103,7 @@ export function NotesProvider({ children }) {
     }
     fetchAllData();
   }, [user?.id, fetchAllData]);
+
   const createNote = async ({ title = '', content = '', color = '#FFFFFF' } = {}) => {
     const created = await apiRequest('/notes', {
       method: 'POST',
@@ -107,12 +117,14 @@ export function NotesProvider({ children }) {
     setNotes((prev) => [mapped, ...prev]);
     return mapped;
   };
+
   const updateNote = async (id, updates) => {
     const payload = {};
     if (updates.title !== undefined) payload.title = updates.title;
     if (updates.content !== undefined) payload.content = updates.content;
     if (updates.color !== undefined) payload.color = updates.color;
     if (updates.isPinned !== undefined) payload.is_pinned = updates.isPinned;
+    if (updates.isFavorite !== undefined) payload.is_favorite = updates.isFavorite;
     if (updates.isLocked !== undefined) payload.is_locked = updates.isLocked;
     if (updates.lockPasswordHash !== undefined) payload.lock_password_hash = updates.lockPasswordHash;
     if (updates.status !== undefined) {
@@ -125,6 +137,7 @@ export function NotesProvider({ children }) {
     const mapped = mapBackendNote(updated);
     setNotes((prev) => prev.map((n) => (n.id === id ? mapped : n)));
   };
+
   const archiveNote = async (id) => {
     const updated = await apiRequest(`/notes/${id}`, {
       method: 'PUT',
@@ -133,6 +146,7 @@ export function NotesProvider({ children }) {
     const mapped = mapBackendNote(updated);
     setNotes((prev) => prev.map((n) => (n.id === id ? mapped : n)));
   };
+
   const restoreNote = async (id) => {
     const target = notes.find((n) => n.id === id);
     if (target?.status === 'deleted') {
@@ -148,6 +162,7 @@ export function NotesProvider({ children }) {
       setNotes((prev) => prev.map((n) => (n.id === id ? mapped : n)));
     }
   };
+
   const softDeleteNote = async (id) => {
     await apiRequest(`/notes/${id}`, { method: 'DELETE' });
     setNotes((prev) =>
@@ -156,15 +171,18 @@ export function NotesProvider({ children }) {
       )
     );
   };
+
   const permanentlyDeleteNote = async (id) => {
     await apiRequest(`/trash/notes/${id}`, { method: 'DELETE' });
     setNotes((prev) => prev.filter((n) => n.id !== id));
   };
+
   const emptyRecycleBin = async () => {
     await apiRequest('/trash/empty', { method: 'DELETE' });
     setNotes((prev) => prev.filter((n) => n.status !== 'deleted'));
     setDeletedTodos([]);
   };
+
   const lockNote = async (id, password) => {
     const passwordHash = await hashPassword(password);
     const updated = await apiRequest(`/notes/${id}`, {
@@ -177,11 +195,13 @@ export function NotesProvider({ children }) {
     const mapped = { ...mapBackendNote(updated), lockPasswordHash: passwordHash };
     setNotes((prev) => prev.map((n) => (n.id === id ? mapped : n)));
   };
+
   const verifyNotePassword = async (id, password) => {
     const target = notes.find((n) => n.id === id);
     if (!target || !target.lockPasswordHash) return false;
     return verifyPasswordHash(password, target.lockPasswordHash);
   };
+
   const unlockNote = async (id, password) => {
     const valid = await verifyNotePassword(id, password);
     if (!valid) return false;
@@ -196,6 +216,7 @@ export function NotesProvider({ children }) {
     setNotes((prev) => prev.map((n) => (n.id === id ? mapped : n)));
     return true;
   };
+
   const duplicateNote = async (id) => {
     const original = notes.find((n) => n.id === id);
     if (!original) return null;
@@ -205,6 +226,7 @@ export function NotesProvider({ children }) {
       color: original.color,
     });
   };
+
   const addReminder = async ({ title, date, time, noteId = null }) => {
     const reminder_at = date ? new Date(`${date}T${time || '09:00'}:00`).toISOString() : null;
     const created = await apiRequest('/todos', {
@@ -219,6 +241,7 @@ export function NotesProvider({ children }) {
     setReminders((prev) => [mapped, ...prev]);
     return mapped;
   };
+
   const updateReminder = async (id, updates) => {
     const payload = {};
     if (updates.title !== undefined) payload.task_text = updates.title;
@@ -236,6 +259,7 @@ export function NotesProvider({ children }) {
     const mapped = mapBackendTodoToReminder(updated);
     setReminders((prev) => prev.map((r) => (r.id === id ? mapped : r)));
   };
+
   const deleteReminder = async (id) => {
     await apiRequest(`/todos/${id}`, { method: 'DELETE' });
     const target = reminders.find((r) => r.id === id);
@@ -244,6 +268,7 @@ export function NotesProvider({ children }) {
       setDeletedTodos((prev) => [{ ...target, deletedAt: new Date().toISOString() }, ...prev]);
     }
   };
+
   const restoreReminder = async (id) => {
     const res = await apiRequest(`/trash/todos/${id}/restore`, { method: 'PUT' });
     const target = deletedTodos.find((r) => r.id === id);
@@ -253,91 +278,122 @@ export function NotesProvider({ children }) {
       setReminders((prev) => [restored, ...prev]);
     }
   };
+
   const permanentlyDeleteReminder = async (id) => {
     await apiRequest(`/trash/todos/${id}`, { method: 'DELETE' });
     setDeletedTodos((prev) => prev.filter((r) => r.id !== id));
   };
+
   const toggleReminderComplete = async (id) => {
     const target = reminders.find((r) => r.id === id);
     if (!target) return;
     await updateReminder(id, { completed: !target.completed });
   };
+
   const activeNotes = useMemo(
     () => notes.filter((n) => n.status === 'active' && !n.isLocked),
     [notes]
   );
+
+  const favoriteNotes = useMemo(
+    () => notes.filter((n) => n.isFavorite && n.status !== 'deleted' && !n.isLocked),
+    [notes]
+  );
+
   const archivedNotes = useMemo(
     () => notes.filter((n) => n.status === 'archived' && !n.isLocked),
     [notes]
   );
+
   const lockedNotes = useMemo(
     () => notes.filter((n) => n.isLocked && n.status !== 'deleted'),
     [notes]
   );
+
   const deletedNotes = useMemo(
     () => notes.filter((n) => n.status === 'deleted'),
     [notes]
   );
+
   const stats = useMemo(
     () => ({
       totalNotes: notes.filter((n) => n.status !== 'deleted').length,
       activeNotes: activeNotes.length,
+      favoriteNotes: favoriteNotes.length,
       archivedNotes: archivedNotes.length,
       lockedNotes: lockedNotes.length,
       totalReminders: reminders.length,
       upcomingReminders: reminders.filter((r) => !r.completed).length,
     }),
-    [notes, activeNotes.length, archivedNotes.length, lockedNotes.length, reminders]
+    [notes, activeNotes.length, favoriteNotes.length, archivedNotes.length, lockedNotes.length, reminders]
   );
-  const filterNotesByQuery = (list, query = searchQuery) => {
-    const q = query.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter((note) => {
-      const titleMatch = (note.title || '').toLowerCase().includes(q);
-      if (note.isLocked) {
-        return titleMatch || 'private note'.includes(q);
-      }
-      const plain = stripHtml(note.content || '').toLowerCase();
-      return titleMatch || plain.includes(q);
-    });
-  };
-  return (
-    <NotesContext.Provider
-      value={{
-        notes,
-        activeNotes,
-        archivedNotes,
-        lockedNotes,
-        deletedNotes,
-        deletedTodos,
-        reminders,
-        stats,
-        searchQuery,
-        setSearchQuery,
-        filterNotesByQuery,
-        createNote,
-        updateNote,
-        archiveNote,
-        restoreNote,
-        softDeleteNote,
-        permanentlyDeleteNote,
-        emptyRecycleBin,
-        lockNote,
-        verifyNotePassword,
-        unlockNote,
-        duplicateNote,
-        addReminder,
-        updateReminder,
-        deleteReminder,
-        restoreReminder,
-        permanentlyDeleteReminder,
-        toggleReminderComplete,
-      }}
-    >
-      {children}
-    </NotesContext.Provider>
+
+  const filterNotesByQuery = useCallback(
+    (list, query = searchQuery) => {
+      const q = query.trim().toLowerCase();
+      if (!q) return list;
+      return list.filter((note) => {
+        const titleMatch = (note.title || '').toLowerCase().includes(q);
+        if (note.isLocked) {
+          return titleMatch || 'private note'.includes(q);
+        }
+        const plain = stripHtml(note.content || '').toLowerCase();
+        return titleMatch || plain.includes(q);
+      });
+    },
+    [searchQuery]
   );
+
+  const value = useMemo(
+    () => ({
+      notes,
+      activeNotes,
+      favoriteNotes,
+      archivedNotes,
+      lockedNotes,
+      deletedNotes,
+      deletedTodos,
+      reminders,
+      stats,
+      searchQuery,
+      setSearchQuery,
+      filterNotesByQuery,
+      createNote,
+      updateNote,
+      archiveNote,
+      restoreNote,
+      softDeleteNote,
+      permanentlyDeleteNote,
+      emptyRecycleBin,
+      lockNote,
+      verifyNotePassword,
+      unlockNote,
+      duplicateNote,
+      addReminder,
+      updateReminder,
+      deleteReminder,
+      restoreReminder,
+      permanentlyDeleteReminder,
+      toggleReminderComplete,
+    }),
+    [
+      notes,
+      activeNotes,
+      favoriteNotes,
+      archivedNotes,
+      lockedNotes,
+      deletedNotes,
+      deletedTodos,
+      reminders,
+      stats,
+      searchQuery,
+      filterNotesByQuery,
+    ]
+  );
+
+  return <NotesContext.Provider value={value}>{children}</NotesContext.Provider>;
 }
+
 export function useNotes() {
   const ctx = useContext(NotesContext);
   if (!ctx) throw new Error('useNotes must be used inside NotesProvider');
